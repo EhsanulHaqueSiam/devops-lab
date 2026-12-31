@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Roadmap · DevOps Lab{% endblock %}
+{% block main_class %}road-layout{% endblock %}
+{% block content %}
+<nav class="rail" aria-label="Learning tracks">
+  <h2>Roadmaps</h2>
+  <ol>
+    <li>
+      <a href="/roadmaps/linux">
+        <span class="no">L</span>
+        <span>Linux System Administrator</span>
+        <span class="st">13</span>
+      </a>
+    </li>
+    <li>
+      <a href="/" class="on" aria-current="page">
+        <span class="no">D</span>
+        <span>DevOps Roadmap</span>
+        <span class="st">11</span>
+      </a>
+    </li>
+    <li>
+      <span class="rail-disabled">
+        <span class="no">+</span>
+        <span>Coming soon</span>
+        <span class="st">Soon</span>
+      </span>
+    </li>
+  </ol>
+  <p class="note">Choose a roadmap track. Every stage links directly to a real local VirtualBox lab.</p>
+</nav>
+
+<section class="road">
+<div class="rh">
+  <h1>DevOps roadmap</h1>
+  <p>A step-by-step path from the Linux shell to running real systems. Select any topic to track progress, or click a stage box to open its hands-on lab.</p>
+  <div class="lg">
+    <span class="sw"></span>Not started
+    <span class="sw learn"></span>Learning
+    <span class="sw done"></span>Done
+    <span class="sw skip"></span>Skipped
+  </div>
+  <div id="roadmap-progress" class="rm-stats">
+    <strong>{{ topics_done }} / {{ topics_total }}</strong> topics done · <strong>{{ completed }} / {{ total }}</strong> hands-on labs completed
+  </div>
+</div>
+
+{% if errors %}
+<div class="container">
+  <div class="alert warn">
+    <strong>Some labs could not be loaded:</strong>
+    <ul>{% for e in errors %}<li><code>{{ e }}</code></li>{% endfor %}</ul>
+  </div>
+</div>
+{% endif %}
+
+<div class="map">
+  {% for node in roadmap %}
+  {% set labs = by_stage.get(node.stage, []) %}
+  {% set primary = labs[0] if labs else None %}
+  {% set p = progress.get(primary.id, {}).get('status', 'not_started') if primary else 'not_started' %}
+  {% set left_topics = node.topics | selectattr('side', 'equalto', 'left') | list %}
+  {% set right_topics = node.topics | selectattr('side', 'equalto', 'right') | list %}
+
+  <div class="row">
+    <div class="subs l">
+      {% for t in left_topics %}
+      {% set st = topic_status.get(t.id, 'todo') %}
+      <button id="topic-{{ t.id }}" type="button" class="nd sn {{ st }}"
+              hx-get="/topics/{{ t.id }}" hx-target="#drawer-body" hx-swap="innerHTML">{{ t.title }}</button>
+      {% endfor %}
+    </div>
+
+    {% if primary %}
+    <a class="nd mn {{ 'done' if p == 'completed' else 'learning' if p == 'in_progress' else '' }}" href="/labs/{{ primary.id }}">
+      {{ node.stage }}. {{ node.title }}{% if primary.tier != 'community' %}<em>Pro</em>{% endif %}
+      <span class="mn-lab">{{ primary.title }}</span>
+      <span class="mn-meta">{{ (primary.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ primary.estimated_minutes }}m</span>
+    </a>
+    {% else %}
+    <div class="nd mn">{{ node.stage }}. {{ node.title }}</div>
+    {% endif %}
+
+    <div class="subs r">
+      {% for t in right_topics %}
+      {% set st = topic_status.get(t.id, 'todo') %}
+      <button id="topic-{{ t.id }}" type="button" class="nd sn {{ st }}"
+              hx-get="/topics/{{ t.id }}" hx-target="#drawer-body" hx-swap="innerHTML">{{ t.title }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if not loop.last %}<i class="link"></i>{% endif %}
+  {% endfor %}
+</div>
+</section>
+
+<div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+<aside id="topic-drawer" class="dr" aria-label="Topic details" hidden>
+  <button id="drawer-close" type="button" class="x">Close</button>
+  <div id="drawer-body"></div>
+</aside>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('roadmap.js') if static_url is defined else '/static/roadmap.js' }}" defer></script>
+{% endblock %}

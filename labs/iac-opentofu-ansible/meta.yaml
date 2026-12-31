@@ -1,0 +1,23 @@
+id: iac-opentofu-ansible
+title: Provision and configure a web server with OpenTofu and Ansible
+stage: 4
+order: 1
+summary: >
+  Use OpenTofu (open-source Terraform) to generate service configuration from
+  IaC variables, then run an Ansible playbook to install and configure nginx
+  serving that configuration on port 8082.
+difficulty: intermediate
+estimated_minutes: 40
+tier: pro
+tags: [opentofu, terraform, ansible, iac, nginx]
+resources:
+  memory_mb: 1536
+  cpus: 2
+  disk_gb: 8
+check:
+  script: check.sh
+  timeout_seconds: 60
+hints:
+  - Inside `~/iac/tofu`, run `tofu init` and `tofu apply` after fixing the variable default in `main.tf`.
+  - Check `~/iac/ansible/site.yml` — the nginx port and webroot path must match `/var/www/devlab` on port `8082`.
+  - Run `ansible-playbook -i inventory.ini site.yml` inside `~/iac/ansible`.

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "macros/stickers.html" import badge_sticker, rank_crest, cert_seal, rewards_icon, xp_spark %}
+{% block title %}Rewards &amp; Stickers · DevOps Lab{% endblock %}
+{% block content %}
+<div class="container">
+  <section class="panel reward-hero">
+    <div class="reward-hero-top">
+      <div style="display:flex;align-items:center;gap:16px">
+        {{ rank_crest(rewards.level, 72) }}
+        <div>
+          <div class="meta" style="margin-bottom:3px">{{ rewards_icon(14) }} Level {{ rewards.level }} · {{ rewards.rank }}</div>
+          <h1 style="margin:0 0 4px;font-size:28px">{{ xp_spark(22) }} {{ rewards.xp }} XP</h1>
+          <p class="muted small" style="margin:0">
+            Labs: <strong>{{ rewards.lab_xp }} XP</strong> ·
+            First-Try Bonus: <strong>{{ rewards.bonus_xp }} XP</strong> ·
+            Topics &amp; Linux: <strong>{{ rewards.topic_xp }} XP</strong>
+          </p>
+        </div>
+      </div>
+      {% if current_user %}
+      <form class="name-form" method="get" action="/rewards/profile">
+        <label class="small muted" for="learner-name">Certificate name:</label>
+        <input id="learner-name" name="name" type="text" value="{{ learner_name }}" maxlength="80" class="cmd-search" style="width:190px;padding:5px 9px">
+        <button type="submit" class="ghost">Save</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">
+        <span><strong>Level {{ rewards.level }}</strong> — {{ rewards.rank }}</span>
+        {% if rewards.next_level %}
+        <span class="muted">{{ rewards.next_level.xp_remaining }} XP to Level {{ rewards.next_level.level }} ({{ rewards.next_level.title }})</span>
+        {% else %}
+        <span style="color:var(--ok);font-weight:600">Max rank reached!</span>
+        {% endif %}
+      </div>
+      <div class="bar" style="width:100%;height:10px"><i style="width:{{ rewards.level_pct }}%"></i></div>
+    </div>
+  </section>
+
+  <h2 class="section-title">Certificates &amp; Milestone Rewards</h2>
+  <div class="cert-grid">
+    {% for cert in rewards.certificates %}
+    <div class="panel cert-card {{ 'unlocked' if cert.unlocked else '' }}">
+      <div style="display:flex;align-items:flex-start;gap:12px">
+        <div style="flex-shrink:0;opacity:{{ '1' if cert.unlocked else '0.35' }}">{{ cert_seal(52) }}</div>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <strong>{{ cert.title }}</strong>
+            <span class="badge {{ 'running' if cert.unlocked else '' }}">{{ 'Unlocked' if cert.unlocked else 'Locked' }}</span>
+          </div>
+          <p class="small muted" style="margin:4px 0 6px">{{ cert.subtitle }}</p>
+          <p class="small" style="margin:0 0 10px"><strong>Requirement:</strong> {{ cert.requirement }} <span class="muted">({{ cert.progress_text }})</span></p>
+          {% if cert.unlocked %}
+          <a class="open" href="/rewards/certificate/{{ cert.id }}">View Printable Certificate →</a>
+          {% else %}
+          <a class="ghost" href="/">Keep practicing labs →</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2 class="section-title">Collectible Badges &amp; Stickers ({{ rewards.badges_unlocked }} / {{ rewards.badges | length }})</h2>
+  {% for group_name in ("Milestones", "Core DevOps & Linux Labs", "Certification Mock Exams") %}
+  <h3 class="badge-group-title">{{ group_name }}</h3>
+  <div class="badge-grid">
+    {% for b in rewards.badges if b.group == group_name %}
+    <div class="panel badge-card {{ 'unlocked' if b.unlocked else 'locked' }}">
+      <div class="sticker-wrap">{{ badge_sticker(b.id, b.unlocked, 68) }}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+          <strong>{{ b.title }}</strong>
+          {% if b.unlocked %}
+          <span class="badge running">✓ Earned</span>
+          {% else %}
+          <span class="badge">Locked</span>
+          {% endif %}
+        </div>
+        <p class="small muted" style="margin:3px 0 6px">{{ b.description }}</p>
+        <span class="cmd-badge">{{ b.xp_hint }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+
+  <h2 class="section-title">Practice Labs XP Table</h2>
+  <div class="panel" style="padding:0;overflow:auto">
+    <table class="preflight" style="margin:0">
+      <thead>
+        <tr><th>Stage</th><th>Lab</th><th>Difficulty</th><th>Reward</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for item in rewards.lab_breakdown %}
+        <tr>
+          <td><code>{{ item.stage }}</code></td>
+          <td><a href="/labs/{{ item.id }}">{{ item.title }}</a></td>
+          <td style="text-transform:capitalize">{{ item.difficulty }}</td>
+          <td><strong>+{{ item.base_xp }} XP</strong>{% if item.first_try %} <span class="st ok">(+25 bonus)</span>{% endif %}</td>
+          <td>
+            {% if item.completed %}
+            <span class="badge running">✓ Earned {{ item.earned_xp }} XP</span>
+            {% else %}
+            <a class="ghost" href="/labs/{{ item.id }}">Practice →</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

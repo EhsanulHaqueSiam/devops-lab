@@ -1,0 +1,24 @@
+id: linux-networking-ssh-troubleshoot
+title: Linux networking, DNS, SSH keys, rsync and firewall troubleshooting
+stage: 0
+order: 4
+summary: >
+  Configure an internal /etc/hosts entry, generate an Ed25519 SSH key and
+  ~/.ssh/config alias, sync files with rsync, and open port 8085 in UFW so the
+  local API is reachable.
+difficulty: beginner
+estimated_minutes: 25
+tier: community
+tags: [linux, networking, dns, ssh, rsync, ufw]
+resources:
+  memory_mb: 1024
+  cpus: 1
+  disk_gb: 6
+check:
+  script: check.sh
+  timeout_seconds: 45
+hints:
+  - "Add `127.0.0.1 api.internal` to `/etc/hosts` and verify with `getent hosts api.internal`."
+  - "Generate an Ed25519 key at `~/.ssh/id_ed25519` and add a `Host localbox` entry in `~/.ssh/config`."
+  - "Sync `~/sync-src/` into `~/sync-dst/` with `rsync -a ~/sync-src/ ~/sync-dst/`."
+  - "Allow port `8085/tcp` in UFW (`sudo ufw allow 8085/tcp`)."

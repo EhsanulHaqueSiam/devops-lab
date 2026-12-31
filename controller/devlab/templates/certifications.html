@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.code }} · Exams &amp; Certifications · DevOps Lab{% endblock %}
+{% block main_class %}ex{% endblock %}
+{% block content %}
+<div class="eh">
+  <h1>Exams and certifications</h1>
+  <p>Learning and practice roadmaps for <strong>RHCSA</strong>, <strong>RHCE</strong> and <strong>CKA</strong>. A suggested order is RHCSA, then RHCE. CKA stands on its own and builds on solid Linux skills.</p>
+</div>
+
+<div class="ec">
+  <div class="cs">
+    {% for tr in exams %}
+    {% set tp = track_progress[tr.id] %}
+    <a href="/certifications/{{ tr.id }}" class="cs-card {{ 'on' if tr.id == exam.id else '' }}">
+      <b>{{ tr.code }}</b>
+      <span>{{ tr.title }}</span>
+      <span class="cp"><i style="width: {{ (100 * tp.obj_done / tp.obj_total) | round | int if tp.obj_total else 0 }}%"></i></span>
+      <small>{{ tp.obj_done }} of {{ tp.obj_total }} topics · {{ 'Mock Passed ✓' if tp.lab_done else 'Mock Lab Ready' }}</small>
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="ct">
+    {% for tr in exams %}
+    <a href="/certifications/{{ tr.id }}" class="ct-btn {{ 'on' if tr.id == exam.id else '' }}">{{ tr.code }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="ec-head">
+    <div>
+      <h2 style="margin:0 0 4px">{{ exam.title }}</h2>
+      <p class="muted small" style="margin:0">{{ exam.summary }}</p>
+    </div>
+    <a class="open" style="margin:0;white-space:nowrap" href="/exams/{{ exam.id }}">Open {{ exam.code }} Practice Lab →</a>
+  </div>
+
+  <div class="fx">
+    {% for label, val in exam.facts %}
+    <div><b>{{ label }}</b>{{ val }}</div>
+    {% endfor %}
+  </div>
+
+  {% if exam.note %}
+  <div class="nt">{{ exam.note }}</div>
+  {% endif %}
+
+  <h2>Objectives and practice checklist</h2>
+  {% include "partials/exam_checklist.html" %}
+
+  <h2>Practice labs (live local VMs)</h2>
+  <p style="margin:0 0 12px">{{ exam.lab_advice }}</p>
+  <div class="exam-labs-row">
+    <a class="exam-lab-card primary" href="/exams/{{ exam.id }}">
+      <span class="plan-chip">{{ exam.code }} MOCK</span>
+      <strong>{{ lab.title }}</strong>
+      <span class="small muted">1 VM · {{ (lab.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ lab.estimated_minutes }} min · Auto-graded</span>
+      <span class="small" style="color:var(--accent);font-weight:600;margin-top:4px">Launch Mock Exam Workbench →</span>
+    </a>
+    {% for rl in related_labs %}
+    {% set rdone = all_progress.get(rl.id, {}).get('status') == 'completed' %}
+    <a class="exam-lab-card" href="/labs/{{ rl.id }}">
+      <span class="small muted">Warm-up · Stage {{ rl.stage }}{% if rdone %} · <strong style="color:var(--ok)">Done</strong>{% endif %}</span>
+      <strong>{{ rl.title }}</strong>
+      <span class="small muted">{{ (rl.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ rl.estimated_minutes }} min</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <h2>Study plan</h2>
+  <ol class="pl2">
+    {% for step, desc in exam.study_plan %}
+    <li><b>{{ step }}</b>{{ desc }}</li>
+    {% endfor %}
+  </ol>
+
+  <div class="nt">This is an independent study map, not the official syllabus or exam dump. Check the current objectives on the provider's official exam page before you book.</div>
+</div>
+{% endblock %}

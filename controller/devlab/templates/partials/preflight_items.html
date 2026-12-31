@@ -1,0 +1,18 @@
+{% set summary = {'ok': 'Ready to go: this machine can run the labs.',
+                  'warn': 'You can run the labs, but read the warnings below.',
+                  'fail': 'Fix the failed items below before starting a lab.'} %}
+<div class="alert {{ report.status }}">{{ summary[report.status] }}</div>
+<table class="preflight">
+  <thead><tr><th></th><th>Check</th><th>Result</th><th>What to do</th></tr></thead>
+  <tbody>
+  {% for item in report['items'] %}
+    <tr class="{{ item.status }}">
+      <td class="mark">{{ {'ok': '✓', 'warn': '!', 'fail': '✗'}[item.status] }}</td>
+      <td>{{ item.name }}</td>
+      <td>{{ item.detail }}</td>
+      <td class="small">{{ item.fix }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<button class="btn" hx-get="/preflight/results" hx-target="#preflight" hx-swap="innerHTML">Run again</button>

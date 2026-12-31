@@ -1,0 +1,15 @@
+# -*- mode: ruby -*-
+# Base box builder: Ubuntu 22.04 LTS with common DevOps lab tools pre-installed.
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+  config.vm.hostname = "devlab-base"
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "devlab-base-ubuntu-22.04"
+    vb.memory = 2048
+    vb.cpus = 2
+  end
+
+  config.vm.provision "shell", path: "provision.sh"
+end

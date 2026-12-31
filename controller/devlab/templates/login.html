@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Log in · DevOps Lab{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <section class="panel auth-card">
+    <h1>Log in to DevOps Lab</h1>
+    <p class="muted small" style="margin:0 0 16px">Access your learner profile, XP rewards, and certificates.</p>
+
+    {% if error %}
+    <div class="alert fail">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login" class="auth-form">
+      <label>
+        <span>Email</span>
+        <input type="email" name="email" value="{{ email }}" required autocomplete="email" placeholder="you@example.com">
+      </label>
+      <label>
+        <span>Password</span>
+        <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+      </label>
+      <button type="submit" class="open" style="width:100%;margin-top:6px">Log in</button>
+    </form>
+
+    <p class="small muted" style="margin:16px 0 0;text-align:center">
+      New to DevOps Lab? <a href="/signup">Create an account</a>
+    </p>
+  </section>
+</div>
+{% endblock %}

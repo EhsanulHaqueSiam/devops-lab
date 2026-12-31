@@ -1,0 +1,25 @@
+id: exam-rhcsa-mock
+title: RHCSA Practice Lab — Users, SGID, Swap, systemd & Archive
+stage: 0
+order: 10
+summary: >
+  Hands-on RHCSA-style mock lab: configure users & sudoers, a collaborative SGID
+  directory, a persistent 256 MB swap file, a custom systemd HTTP service with
+  UFW, and a tar.gz backup archive.
+difficulty: intermediate
+estimated_minutes: 45
+tier: pro
+tags: [rhcsa, exam, linux, systemd, swap, permissions, sudoers]
+resources:
+  memory_mb: 1024
+  cpus: 2
+  disk_gb: 8
+check:
+  script: check.sh
+  timeout_seconds: 60
+hints:
+  - "User & sudo: `sudo groupadd -f sysadmins && sudo useradd -m -s /bin/bash -G sysadmins sarah` and add `sarah ALL=(ALL) NOPASSWD: ALL` in `/etc/sudoers.d/sarah` (mode 0440)."
+  - "SGID dir: `sudo mkdir -p /srv/collab && sudo chgrp sysadmins /srv/collab && sudo chmod 2770 /srv/collab`."
+  - "Persistent swap: `fallocate -l 256M /swapfile-rhcsa`, `chmod 600`, `mkswap`, `swapon`, and append `/swapfile-rhcsa none swap sw 0 0` to `/etc/fstab`."
+  - "systemd service: create `/etc/systemd/system/rhcsa-web.service` running `python3 -m http.server 8095 --directory /srv/collab`, reload, `enable --now`, and `sudo ufw allow 8095/tcp`."
+  - "Archive: `sudo tar -czf /root/etc-hosts.tar.gz /etc/hosts`."

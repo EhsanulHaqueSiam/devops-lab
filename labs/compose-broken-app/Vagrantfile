@@ -1,0 +1,23 @@
+# -*- mode: ruby -*-
+# Lab: Fix a broken Docker Compose app
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+  config.vm.hostname = "compose-lab"
+
+  # The lab app is published on guest port 8080; reachable from the host on 18080.
+  config.vm.network "forwarded_port", guest: 8080, host: 18080, host_ip: "127.0.0.1", auto_correct: true
+
+  # Keep lab answers (check.sh, solution/) out of the VM; the controller uploads
+  # the checker over SSH when the learner presses "Check".
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "devops-lab-compose-broken-app"
+    vb.memory = 2048
+    vb.cpus = 2
+    vb.linked_clone = true
+  end
+
+  config.vm.provision "file", source: "files/app", destination: "/tmp/lab-app"
+  config.vm.provision "shell", path: "provision.sh"
+end

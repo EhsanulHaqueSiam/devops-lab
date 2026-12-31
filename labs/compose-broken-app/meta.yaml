@@ -1,0 +1,23 @@
+id: compose-broken-app
+title: Fix a broken Docker Compose app
+stage: 2
+order: 1
+summary: >
+  A three-service app (nginx -> Python API -> Redis) was "deployed" with a broken
+  docker-compose.yml. Find and fix the faults until the hit counter works.
+difficulty: beginner
+estimated_minutes: 30
+tier: community
+tags: [docker, compose, networking, debugging]
+resources:
+  memory_mb: 2048
+  cpus: 2
+  disk_gb: 10
+# Files the controller uploads into the VM before running the checker.
+check:
+  script: check.sh
+  timeout_seconds: 60
+hints:
+  - Start with `docker compose ps` and `docker compose logs` inside ~/app.
+  - Compare what each container listens on with what the ports section publishes.
+  - Inside a Compose network, containers reach each other by service name, not localhost.

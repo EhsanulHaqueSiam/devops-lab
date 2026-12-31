@@ -1,0 +1,24 @@
+id: devsecops-container-hardening
+title: Harden an insecure Docker container and remove hardcoded secrets
+stage: 8
+order: 1
+summary: >
+  A containerized Python service uses an unpinned :latest image, runs as root,
+  and bakes an API secret directly into the Dockerfile. Harden the image, move
+  the secret to a mounted read-only secret file, and rebuild.
+difficulty: intermediate
+estimated_minutes: 35
+tier: pro
+tags: [devsecops, security, docker, secrets, hardening]
+resources:
+  memory_mb: 1536
+  cpus: 2
+  disk_gb: 10
+check:
+  script: check.sh
+  timeout_seconds: 60
+hints:
+  - Inspect `~/secapp/Dockerfile` and `~/secapp/docker-compose.yml`.
+  - Pin the base image to `python:3.12-alpine` instead of `python:latest`.
+  - Remove `ENV API_SECRET=...` from the `Dockerfile` and create a non-root user (`adduser -D appuser` + `USER appuser`).
+  - Mount `/home/vagrant/secapp/secrets/api_secret` (mode `0600`) into `/run/secrets/api_secret:ro` and rebuild with `docker compose up -d --build`.

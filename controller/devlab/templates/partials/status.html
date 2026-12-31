@@ -1,0 +1,27 @@
+{% set s = status %}
+{% set labels = {'not_created': 'not created', 'running': 'running', 'stopped': 'stopped',
+                 'saved': 'suspended', 'aborted': 'aborted', 'unknown': 'unknown'} %}
+{% set busy_labels = {'start': 'starting', 'stop': 'stopping', 'reset': 'resetting', 'destroy': 'destroying'} %}
+<span class="ttl status-row" data-state="{{ s.state }}" data-terminal="{{ 1 if s.can.terminal else 0 }}">
+  <i class="dot {{ 'busy' if s.busy else 'ok' if s.state == 'running' else '' }}"></i>
+  {{ lab.id }} · {% if s.busy %}{{ busy_labels.get(s.job.action, 'working') }}…{% else %}{{ labels.get(s.state, s.state) }}{% endif %}
+</span>
+<span hx-target="#job" hx-swap="innerHTML" style="display:inline-flex;gap:6px;flex-wrap:wrap">
+  <button class="btn go" hx-post="/labs/{{ lab.id }}/actions/start" {% if not s.can.start %}disabled{% endif %}>
+    {{ 'Start lab' if s.state == 'not_created' else 'Resume lab' if s.state in ('stopped', 'saved', 'aborted') else 'Start lab' }}
+  </button>
+  <button class="btn" hx-post="/labs/{{ lab.id }}/actions/stop" {% if not s.can.stop %}disabled{% endif %}>Stop</button>
+  <button class="btn" hx-post="/labs/{{ lab.id }}/actions/reset"
+          hx-confirm="Reset the VM to its starting state? Your changes inside the VM will be lost."
+          {% if not s.can.reset %}disabled{% endif %}>Reset lab</button>
+  <button class="btn danger" hx-post="/labs/{{ lab.id }}/actions/destroy"
+          hx-confirm="Destroy this lab VM? It will be rebuilt from scratch on the next Start."
+          {% if not s.can.destroy %}disabled{% endif %}>Destroy</button>
+  <button class="btn check-btn" hx-post="/labs/{{ lab.id }}/check" hx-target="#check-result"
+          hx-indicator="#check-result" {% if not s.can.check %}disabled{% endif %}>Check my work</button>
+</span>
+{% if s.other_running %}
+<div style="flex-basis:100%;font-size:12px;color:#f2c06b">
+  Another lab VM is currently running ({{ s.other_running | join(', ') }}). Stop it first if you are low on RAM.
+</div>
+{% endif %}

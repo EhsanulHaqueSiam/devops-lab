@@ -1,0 +1,24 @@
+id: linux-navigation-files
+title: Linux files, permissions, symlinks, tar and text processing
+stage: 0
+order: 2
+summary: >
+  Practice core Linux file operations: fix secret & script permissions, point a
+  release symlink to v2, package a tar.gz backup, and extract ERROR counts from
+  logs using grep/awk.
+difficulty: beginner
+estimated_minutes: 25
+tier: community
+tags: [linux, permissions, symlinks, tar, grep, awk]
+resources:
+  memory_mb: 1024
+  cpus: 1
+  disk_gb: 6
+check:
+  script: check.sh
+  timeout_seconds: 45
+hints:
+  - "Check permissions on `~/ops/secret.key` (must be `600`) and `~/ops/run.sh` (must be executable)."
+  - "Update the symlink `~/ops/current` so it points to `/home/vagrant/ops/releases/v2` (`ln -sfn`)."
+  - "Create `/home/vagrant/ops/backup.tar.gz` containing `/home/vagrant/ops/releases/v2`."
+  - "Count lines containing `ERROR` in `~/ops/server.log` and write the number to `~/ops/error_count.txt`."

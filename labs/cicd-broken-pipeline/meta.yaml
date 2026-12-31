@@ -1,0 +1,24 @@
+id: cicd-broken-pipeline
+title: Fix a broken Git CI/CD pipeline
+stage: 3
+order: 1
+summary: >
+  A local Git repository triggers a CI/CD pipeline on every push to main,
+  running tests and deploying an artifact. The pipeline is failing — fix the
+  broken test and build script, push to main, and get a green deployment.
+difficulty: intermediate
+estimated_minutes: 35
+tier: community
+tags: [cicd, git, testing, deployment, automation]
+resources:
+  memory_mb: 1024
+  cpus: 2
+  disk_gb: 8
+check:
+  script: check.sh
+  timeout_seconds: 60
+hints:
+  - Inspect `/var/log/ci/latest.log` to see why the last pipeline run failed.
+  - Run `pytest` locally inside `~/webapp` before pushing.
+  - Check `.ci/pipeline.sh` for the build/deploy step and make sure it writes the deployed version to `/srv/deploy/webapp/VERSION`.
+  - Commit your fixes and run `git push origin main` to trigger the CI hook.

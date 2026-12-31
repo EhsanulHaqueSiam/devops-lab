@@ -1,0 +1,37 @@
+<h2>{{ topic.title }}</h2>
+<p class="meta">Part of stage {{ topic.stage }}: {{ stage_name }}</p>
+<p>{{ topic.summary }}</p>
+
+{% if topic.skills %}
+<div class="skill-tags">
+  {% for skill in topic.skills %}<code>{{ skill }}</code>{% endfor %}
+</div>
+{% endif %}
+
+<div class="sb">
+  <button type="button" class="{{ 'on' if status == 'learning' else '' }}"
+          hx-post="/topics/{{ topic.id }}/status/learning" hx-target="#drawer-body" hx-swap="innerHTML">Learning</button>
+  <button type="button" class="{{ 'on' if status == 'done' else '' }}"
+          hx-post="/topics/{{ topic.id }}/status/done" hx-target="#drawer-body" hx-swap="innerHTML">Done</button>
+  <button type="button" class="{{ 'on' if status == 'skip' else '' }}"
+          hx-post="/topics/{{ topic.id }}/status/skip" hx-target="#drawer-body" hx-swap="innerHTML">Skip</button>
+  <button type="button" class="{{ 'on' if status == 'todo' else '' }}"
+          hx-post="/topics/{{ topic.id }}/status/todo" hx-target="#drawer-body" hx-swap="innerHTML">Clear</button>
+</div>
+
+{% if labs %}
+  {% for lab in labs %}
+  {% if lab.tier != 'community' %}<p class="dpro">This stage's lab is marked Pro.</p>{% endif %}
+  <p class="small muted"><strong>Lab:</strong> {{ lab.title }} ({{ (lab.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ lab.estimated_minutes }} min)</p>
+  <a class="open" href="/labs/{{ lab.id }}">Open this lab</a>
+  {% endfor %}
+{% endif %}
+
+{% if oob %}
+<button id="topic-{{ topic.id }}" type="button" hx-swap-oob="outerHTML" class="nd sn {{ status }}"
+        hx-get="/topics/{{ topic.id }}" hx-target="#drawer-body" hx-swap="innerHTML">{{ topic.title }}</button>
+
+<div id="roadmap-progress" class="rm-stats" hx-swap-oob="outerHTML">
+  <strong>{{ topics_done }} / {{ topics_total }}</strong> topics done · <strong>{{ completed }} / {{ total }}</strong> hands-on labs completed
+</div>
+{% endif %}

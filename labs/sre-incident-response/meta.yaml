@@ -1,0 +1,24 @@
+id: sre-incident-response
+title: Respond to a live production incident and write a postmortem
+stage: 9
+order: 1
+summary: >
+  Customers are seeing 502 Bad Gateway on port 8089 while a runaway log-spammer
+  service eats disk space. Stabilize the system, restore traffic, and document
+  root cause and action items in ~/postmortem.md.
+difficulty: advanced
+estimated_minutes: 40
+tier: pro
+tags: [sre, incident-response, reliability, nginx, linux]
+resources:
+  memory_mb: 1024
+  cpus: 2
+  disk_gb: 8
+check:
+  script: check.sh
+  timeout_seconds: 45
+hints:
+  - "Check `curl -i http://localhost:8089/` and `/var/log/nginx/error.log`."
+  - "Check running services with `systemctl list-units --type=service --state=running | grep -E 'chaos|backend|nginx'`."
+  - "Stop and disable `chaos-logflood.service`, truncate `/var/log/chaos-app/flood.log`, and fix `/etc/nginx/sites-available/prod` so `proxy_pass` points to `127.0.0.1:9001`."
+  - "Write `~/postmortem.md` with sections for Root Cause and Action Items."

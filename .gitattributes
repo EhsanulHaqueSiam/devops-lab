@@ -1,0 +1,7 @@
+* text=auto
+# Scripts that run inside Linux VMs must keep LF endings.
+*.sh text eol=lf
+Vagrantfile text eol=lf
+labs/** text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf

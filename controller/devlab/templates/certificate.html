@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "macros/stickers.html" import cert_seal %}
+{% block title %}{{ cert.title }} · DevOps Lab{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px" class="no-print">
+    <a class="ghost" href="/rewards">← Back to Rewards</a>
+    {% if cert.unlocked %}
+    <button type="button" class="open" style="margin:0" onclick="window.print()">Print / Save PDF</button>
+    {% endif %}
+  </div>
+
+  {% if not cert.unlocked %}
+  <div class="alert warn">
+    <strong>Certificate not unlocked yet.</strong> {{ cert.requirement }} ({{ cert.progress_text }}).
+  </div>
+  {% else %}
+  <section class="certificate-sheet">
+    <div style="margin-bottom:10px">{{ cert_seal(78) }}</div>
+    <div class="cert-eyebrow">DEVOPS LEARNING LAB · HANDS-ON VERIFIED CERTIFICATE</div>
+    <h1>{{ cert.title }}</h1>
+    <p class="cert-sub">{{ cert.subtitle }}</p>
+    <p class="cert-label">Presented to</p>
+    <div class="cert-name">{{ learner_name }}</div>
+    <p class="cert-meta">
+      For completing verified, auto-graded Linux &amp; DevOps virtual machine labs locally.<br>
+      Rank: <strong>Level {{ rewards.level }} — {{ rewards.rank }}</strong> · Total Earned: <strong>{{ rewards.xp }} XP</strong> · {{ cert.progress_text }}
+    </p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

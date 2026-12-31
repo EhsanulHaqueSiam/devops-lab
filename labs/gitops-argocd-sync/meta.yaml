@@ -1,0 +1,24 @@
+id: gitops-argocd-sync
+title: Manage Kubernetes deployments through a GitOps sync loop
+stage: 7
+order: 1
+summary: >
+  A GitOps reconciler continuously syncs manifests from /srv/git/gitops.git into
+  k3s namespace "gitops-app". Scale the app to 3 replicas and update the banner
+  ConfigMap strictly through Git — not imperative kubectl edits.
+difficulty: intermediate
+estimated_minutes: 35
+tier: pro
+tags: [gitops, kubernetes, k3s, declarative, git]
+resources:
+  memory_mb: 2048
+  cpus: 2
+  disk_gb: 12
+check:
+  script: check.sh
+  timeout_seconds: 60
+hints:
+  - "Inspect `~/gitops-repo/manifests/` and `systemctl status gitops-sync`."
+  - "Update `replicas: 3` in `deployment.yaml` and `APP_ENV: \"production\"` in `configmap.yaml`."
+  - "Commit and `git push origin main` — the reconciler polls every 5 seconds and applies changes automatically."
+  - "Check sync logs with `journalctl -u gitops-sync -n 20 --no-pager`."

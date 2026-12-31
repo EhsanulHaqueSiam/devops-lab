@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Home · DevOps Lab{% endblock %}
+{% block main_class %}home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>DevOps labs in your browser</h1>
+    <p>Learn DevOps by doing: hands-on rooms, troubleshooting challenges and learning paths on real local VirtualBox VMs.</p>
+    <div class="cta">
+      <a class="hb p" href="/labs/{{ default_lab_id }}">Start a room</a>
+      <a class="hb" href="/">See the learning path</a>
+    </div>
+    <p class="tech">Linux, Git, Docker, CI/CD, OpenTofu, Ansible, Kubernetes, Observability, GitOps and more.</p>
+  </div>
+  <div class="ht" aria-hidden="true">
+    <div class="hth">
+      <span class="win-dots"><i></i><i></i><i></i></span>
+      <span>vagrant@web-01:~</span>
+    </div>
+    <pre>$ systemctl status nginx
+<span class="y">●</span> nginx.service - A high performance web server
+   Active: <span class="r">failed</span> (Result: exit-code)
+nginx: [emerg] unknown directive "listn" in nginx.conf:12
+
+$ <i class="cur"></i></pre>
+  </div>
+</section>
+
+<section class="hs">
+  <h2>Three ways to learn</h2>
+  <div class="g3">
+    <div class="hc">
+      <h3>Rooms</h3>
+      <p>Guided labs with the steps on one side and a real SSH terminal on the other. Fix it, then check your work.</p>
+      <a class="hb" href="/labs/compose-broken-app">Try a room</a>
+    </div>
+    <div class="hc">
+      <h3>Pre-flight check</h3>
+      <p>Verify RAM, CPU, disk, VirtualBox, Vagrant and VT-x before spinning up your first VM.</p>
+      <a class="hb" href="/preflight">Run pre-flight</a>
+    </div>
+    <div class="hc">
+      <h3>Learning paths</h3>
+      <p>All 11 stages in order, from the Linux shell to Kubernetes and Capstone, laid out on the roadmap.</p>
+      <a class="hb" href="/">Open the roadmap</a>
+    </div>
+  </div>
+</section>
+
+<section class="hs">
+  <h2>Rooms to try now</h2>
+  <div class="g3">
+    {% for lab in featured_labs %}
+    <div class="hc">
+      <h3>{{ lab.title }}</h3>
+      <p>1 VM · {{ (lab.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ lab.estimated_minutes }} min · {{ lab.difficulty | capitalize }}.</p>
+      <a class="hb" href="/labs/{{ lab.id }}">Start room</a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

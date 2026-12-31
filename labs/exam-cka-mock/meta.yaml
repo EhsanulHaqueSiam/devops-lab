@@ -1,0 +1,25 @@
+id: exam-cka-mock
+title: CKA Practice Lab — Deployments, ConfigMaps, Services & NetworkPolicy
+stage: 5
+order: 10
+summary: >
+  Hands-on CKA-style Kubernetes cluster mock on k3s: create namespace cka-exam,
+  ConfigMap, 3-replica Deployment with readinessProbe, ClusterIP Service,
+  NetworkPolicy, and export running pod names.
+difficulty: advanced
+estimated_minutes: 50
+tier: pro
+tags: [cka, exam, kubernetes, k3s, networkpolicy, deployment, service]
+resources:
+  memory_mb: 2048
+  cpus: 2
+  disk_gb: 12
+check:
+  script: check.sh
+  timeout_seconds: 60
+hints:
+  - "Namespace & ConfigMap: `kubectl create ns cka-exam` and `kubectl -n cka-exam create cm app-cfg --from-literal=APP_MODE=exam`."
+  - "Deployment `web-cka`: image `nginx:1.27-alpine`, `replicas: 3`, pod label `tier: frontend`, `envFrom` referencing `app-cfg`, and `readinessProbe` on HTTP `/` port `80`."
+  - "Service: `kubectl -n cka-exam expose deploy web-cka --name=web-cka-svc --port=80 --target-port=80`."
+  - "NetworkPolicy `allow-frontend` in `cka-exam` with `podSelector.matchLabels.tier: frontend`."
+  - "Export pod names: `kubectl -n cka-exam get pods -l tier=frontend --field-selector=status.phase=Running -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' > ~/cka-pods.txt`."

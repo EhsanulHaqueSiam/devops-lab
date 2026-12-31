@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sign up · DevOps Lab{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <section class="panel auth-card">
+    <h1>Create your account</h1>
+    <p class="muted small" style="margin:0 0 16px">Free local account — saves your profile for badges and printable certificates.</p>
+
+    {% if error %}
+    <div class="alert fail">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/signup" class="auth-form">
+      <label>
+        <span>Full name</span>
+        <input type="text" name="name" value="{{ form.get('name', '') }}" required autocomplete="name" placeholder="Alex DevOps">
+      </label>
+      <label>
+        <span>Email</span>
+        <input type="email" name="email" value="{{ form.get('email', '') }}" required autocomplete="email" placeholder="you@example.com">
+      </label>
+      <label>
+        <span>Password <span class="muted">(min 6 chars)</span></span>
+        <input type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="••••••••">
+      </label>
+      <label>
+        <span>Confirm password</span>
+        <input type="password" name="confirm" required minlength="6" autocomplete="new-password" placeholder="••••••••">
+      </label>
+      <button type="submit" class="open" style="width:100%;margin-top:6px">Sign up</button>
+    </form>
+
+    <p class="small muted" style="margin:16px 0 0;text-align:center">
+      Already have an account? <a href="/login">Log in</a>
+    </p>
+  </section>
+</div>
+{% endblock %}

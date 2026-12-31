@@ -1,0 +1,146 @@
+{# Custom offline SVG DevOps Badges, Die-Cut Stickers, Rank Crests & Reward Icons #}
+
+{% macro rewards_icon(size=16) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-3px">
+  <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="#ffd43b" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M7 6H4a2 2 0 0 0 2 5h1M17 6h3a2 2 0 0 1-2 5h-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M12 14v4M8 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
+{%- endmacro %}
+
+{% macro xp_spark(size=14) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px">
+  <path d="M12 2l2.9 6.3L22 9.3l-5 4.8 1.2 6.9L12 17.7 5.8 21 7 14.1 2 9.3l7.1-1L12 2Z" fill="#ff9f1c" stroke="#1a1a1a" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>
+{%- endmacro %}
+
+{% macro rank_crest(level, size=68) -%}
+{% set palette = {
+  1: ('#e2e8f0', '#334155', '#64748b'),
+  2: ('#dbeafe', '#1d4ed8', '#2563eb'),
+  3: ('#d1fae5', '#047857', '#10b981'),
+  4: ('#ede9fe', '#6d28d9', '#8b5cf6'),
+  5: ('#fef3c7', '#b45309', '#f59e0b'),
+  6: ('#ffe4e6', '#be123c', '#f43f5e'),
+  7: ('#fef08a', '#854d0e', '#eab308')
+} %}
+{% set c = palette.get(level, palette[1]) %}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+  <path d="M40 6L68 18v22c0 17-11.5 29.5-28 35C23.5 69.5 12 57 12 40V18L40 6Z" fill="{{ c[0] }}" stroke="{{ c[1] }}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M40 13L61 22v17c0 13.5-8.8 23.5-21 28-12.2-4.5-21-14.5-21-28V22l21-9Z" fill="#ffffff" stroke="{{ c[2] }}" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="40" y="42" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="18" fill="{{ c[1] }}">L{{ level }}</text>
+  <text x="40" y="56" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-weight="600" font-size="8.5" fill="{{ c[2] }}">RANK</text>
+</svg>
+{%- endmacro %}
+
+{% macro cert_seal(size=64) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+  <path d="M26 52l-6 22 12-6 8 8 8-8 12 6-6-22" fill="#2457d6" opacity="0.9"/>
+  <circle cx="40" cy="34" r="24" fill="#ffe599" stroke="#1a1a1a" stroke-width="3"/>
+  <circle cx="40" cy="34" r="18" fill="#fff2cc" stroke="#2457d6" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <path d="M31 34l6 6 12-12" stroke="#1c7c52" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+{%- endmacro %}
+
+{% macro badge_sticker(badge_id, unlocked=true, size=68) -%}
+{# Distinct shape (circle | hex | shield) + unique non-overlapping palette per badge.
+   No micro-text and no overlapping padlock — large bold icon carries the meaning. #}
+{% set styles = {
+  'first-lab':     ('circle', '#3b82f6', '#1d4ed8', '#ffffff'),
+  'first-try':     ('circle', '#a3e635', '#4d7c0f', '#1a2e05'),
+  'linux-admin':   ('hex',    '#334155', '#0f172a', '#4ade80'),
+  'docker-tamer':  ('hex',    '#22d3ee', '#0e7490', '#ffffff'),
+  'cicd-builder':  ('hex',    '#f472b6', '#be185d', '#ffffff'),
+  'iac-architect': ('hex',    '#a78bfa', '#6d28d9', '#ffffff'),
+  'k8s-navigator': ('hex',    '#6366f1', '#3730a3', '#ffffff'),
+  'obs-pro':       ('hex',    '#fb923c', '#c2410c', '#ffffff'),
+  'sec-guardian':  ('hex',    '#34d399', '#047857', '#ffffff'),
+  'sre-commander': ('hex',    '#fb7185', '#e11d48', '#ffffff'),
+  'capstone-grad': ('circle', '#fbbf24', '#b45309', '#ffffff'),
+  'rhcsa-mock':    ('shield', '#dc2626', '#7f1d1d', '#ffffff'),
+  'rhce-mock':     ('shield', '#9333ea', '#581c87', '#ffffff'),
+  'cka-mock':      ('shield', '#14b8a6', '#115e59', '#ffffff')
+} %}
+{% set s = styles.get(badge_id, ('hex', '#64748b', '#334155', '#ffffff')) %}
+{% set shape, c1, c2, fg = s[0], s[1], s[2], s[3] %}
+{% set gid = 'g-' ~ badge_id ~ '-' ~ size %}
+<svg class="sticker-svg {{ 'is-unlocked' if unlocked else 'is-locked' }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 88 88" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="{{ gid }}" x1="12" y1="8" x2="76" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="{{ c1 }}"/>
+      <stop offset="100%" stop-color="{{ c2 }}"/>
+    </linearGradient>
+  </defs>
+
+  {# Distinct badge silhouette by category #}
+  {% if shape == 'circle' %}
+    <circle cx="44" cy="44" r="40" fill="#ffffff" stroke="#16212b" stroke-width="2.5"/>
+    <circle cx="44" cy="44" r="34" fill="url(#{{ gid }})" stroke="#ffffff" stroke-width="1.2"/>
+    <path d="M12 38a34 34 0 0 1 64 0Z" fill="#ffffff" opacity="0.14"/>
+  {% elif shape == 'shield' %}
+    <path d="M44 4L78 16v25c0 19-13.5 34-34 42C23.5 75 10 60 10 41V16L44 4Z" fill="#ffffff" stroke="#16212b" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M44 10L72 20v21c0 16-11.2 28.5-28 35.5C27.2 69.5 16 57 16 41V20L44 10Z" fill="url(#{{ gid }})" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M44 10L72 20v16H16V20L44 10Z" fill="#ffffff" opacity="0.14"/>
+  {% else %}
+    <polygon points="44,3 79,23 79,65 44,85 9,65 9,23" fill="#ffffff" stroke="#16212b" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="44,9 73,26 73,62 44,79 15,62 15,26" fill="url(#{{ gid }})" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+    <polygon points="44,9 73,26 73,39 15,39 15,26" fill="#ffffff" opacity="0.14"/>
+  {% endif %}
+
+  {# Bold, centered icon (fills the badge cleanly with zero micro-text) #}
+  {% if badge_id == 'first-lab' %}
+    <circle cx="44" cy="44" r="17" stroke="{{ fg }}" stroke-width="3.4"/>
+    <circle cx="44" cy="44" r="7" fill="{{ fg }}"/>
+    <path d="M44 21v6M44 61v6M21 44h6M61 44h6" stroke="{{ fg }}" stroke-width="3.4" stroke-linecap="round"/>
+  {% elif badge_id == 'first-try' %}
+    <path d="M48 18L26 47h15l-4 23 25-31H46l2-21Z" fill="{{ fg }}"/>
+  {% elif badge_id == 'linux-admin' %}
+    <rect x="23" y="27" width="42" height="34" rx="5" fill="#090f17" stroke="{{ fg }}" stroke-width="2.6"/>
+    <path d="M31 39l7 5.5-7 5.5M42 50h14" stroke="{{ fg }}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  {% elif badge_id == 'docker-tamer' %}
+    <rect x="21" y="42" width="13" height="11" rx="2" fill="{{ fg }}"/>
+    <rect x="37.5" y="42" width="13" height="11" rx="2" fill="{{ fg }}"/>
+    <rect x="54" y="42" width="13" height="11" rx="2" fill="{{ fg }}"/>
+    <rect x="29" y="28" width="13" height="11" rx="2" fill="{{ fg }}" opacity="0.9"/>
+    <rect x="46" y="28" width="13" height="11" rx="2" fill="{{ fg }}" opacity="0.9"/>
+    <path d="M19 58h50" stroke="{{ fg }}" stroke-width="3.4" stroke-linecap="round"/>
+  {% elif badge_id == 'cicd-builder' %}
+    <path d="M44 20c9 6 13 16 13 27l-13 7-13-7c0-11 4-21 13-27Z" fill="{{ fg }}"/>
+    <circle cx="44" cy="37" r="4.5" fill="{{ c2 }}"/>
+    <path d="M35 58l9 7 9-7" stroke="{{ fg }}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  {% elif badge_id == 'iac-architect' %}
+    <polygon points="44,20 64,31 44,42 24,31" fill="{{ fg }}"/>
+    <polygon points="24,36 44,47 44,65 24,54" fill="{{ fg }}" opacity="0.72"/>
+    <polygon points="64,36 44,47 44,65 64,54" fill="{{ fg }}" opacity="0.9"/>
+  {% elif badge_id == 'k8s-navigator' %}
+    <circle cx="44" cy="44" r="14" stroke="{{ fg }}" stroke-width="3.4"/>
+    <circle cx="44" cy="44" r="5" fill="{{ fg }}"/>
+    <path d="M44 22v8M44 58v8M22 44h8M58 44h8M28.5 28.5l5.5 5.5M54 54l5.5 5.5M59.5 28.5L54 34M34 54l-5.5 5.5" stroke="{{ fg }}" stroke-width="3" stroke-linecap="round"/>
+  {% elif badge_id == 'obs-pro' %}
+    <path d="M23 56l10-15 8 7 12-21 13 12" stroke="{{ fg }}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22 61h44" stroke="{{ fg }}" stroke-width="2.8" stroke-linecap="round"/>
+  {% elif badge_id == 'sec-guardian' %}
+    <rect x="27" y="40" width="34" height="23" rx="4.5" fill="{{ fg }}"/>
+    <path d="M33 40v-8a11 11 0 0 1 22 0v8" stroke="{{ fg }}" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="44" cy="51.5" r="3.4" fill="{{ c2 }}"/>
+  {% elif badge_id == 'sre-commander' %}
+    <path d="M44 22l22 38H22L44 22Z" fill="{{ fg }}" opacity="0.22" stroke="{{ fg }}" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M44 35v12" stroke="{{ fg }}" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="44" cy="53" r="2.8" fill="{{ fg }}"/>
+  {% elif badge_id == 'rhcsa-mock' %}
+    <ellipse cx="44" cy="51" rx="21" ry="6.5" fill="{{ fg }}"/>
+    <path d="M30 49l4.5-16c4.5 3 14.5 3 19 0L58 49" fill="{{ fg }}"/>
+    <path d="M29 48c5.5 3 24.5 3 30 0" stroke="{{ c2 }}" stroke-width="2.6" stroke-linecap="round"/>
+  {% elif badge_id == 'rhce-mock' %}
+    <circle cx="44" cy="43" r="18" fill="{{ fg }}" opacity="0.18" stroke="{{ fg }}" stroke-width="3.2"/>
+    <path d="M35 55l9-24 9 24M38 47h12" stroke="{{ fg }}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  {% elif badge_id == 'cka-mock' %}
+    <polygon points="44,21 60,29 64,46 53,59 35,59 24,46 28,29" fill="{{ fg }}" opacity="0.2" stroke="{{ fg }}" stroke-width="3.2" stroke-linejoin="round"/>
+    <circle cx="44" cy="42" r="6" fill="{{ fg }}"/>
+    <path d="M44 25v10M44 48v9M29 37l9 3.5M50 45l9 3.5M59 37l-9 3.5M38 45l-9 3.5" stroke="{{ fg }}" stroke-width="2.8" stroke-linecap="round"/>
+  {% else %}
+    <path d="M31 24h26v13a13 13 0 0 1-26 0V24Z" fill="{{ fg }}"/>
+    <path d="M31 28h-6a4.5 4.5 0 0 0 4.5 9H31M57 28h6a4.5 4.5 0 0 1-4.5 9H57M44 50v9M34 59h20" stroke="{{ fg }}" stroke-width="3.2" stroke-linecap="round"/>
+  {% endif %}
+</svg>
+{%- endmacro %}

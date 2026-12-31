@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Pre-flight · DevOps Lab{% endblock %}
+{% block content %}
+<div class="container">
+  <h1 style="margin:0 0 6px;font-size:26px">Pre-flight check</h1>
+  <p class="muted" style="margin:0 0 18px">Makes sure this machine can run the lab VMs: memory, CPU, disk, VirtualBox, Vagrant and virtualization settings.</p>
+  <div id="preflight" class="panel" hx-get="/preflight/results" hx-trigger="load" hx-swap="innerHTML">
+    <div class="muted">Running checks… (Vagrant is slow to start, give it a few seconds)</div>
+  </div>
+</div>
+{% endblock %}

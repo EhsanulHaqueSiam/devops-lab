@@ -1,0 +1,25 @@
+<div id="exam-checklist">
+  <div class="pg">
+    <span><strong>{{ obj_done_count }}</strong> of {{ obj_total_count }} topics practiced</span>
+    <div class="bar"><i style="width: {{ (100 * obj_done_count / obj_total_count) | round | int if obj_total_count else 0 }}%"></i></div>
+  </div>
+  <div class="dm-grid">
+    {% for dom in exam.domains %}
+    {% set gi = loop.index0 %}
+    <div class="dc2">
+      <h3>{{ dom.title }}{% if dom.weight %}<em>{{ dom.weight }}</em>{% endif %}</h3>
+      {% for item in dom.objectives %}
+      {% set ii = loop.index0 %}
+      {% set key = gi ~ '.' ~ ii %}
+      {% set checked = obj_done.get(key, False) %}
+      <label class="{{ 'ok' if checked else '' }}">
+        <input type="checkbox" {% if checked %}checked{% endif %}
+               hx-post="/exams/{{ exam.id }}/objectives/{{ gi }}/{{ ii }}"
+               hx-target="#exam-checklist" hx-swap="outerHTML">
+        <span>{{ item }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</div>

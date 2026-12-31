@@ -1,0 +1,21 @@
+"""Runtime settings, overridable with DEVLAB_* environment variables."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+@dataclass
+class Settings:
+    labs_dir: Path = field(default_factory=lambda: Path(os.environ.get("DEVLAB_LABS_DIR", REPO_ROOT / "labs")))
+    data_dir: Path = field(default_factory=lambda: Path(os.environ.get("DEVLAB_DATA_DIR", REPO_ROOT / ".data")))
+    vagrant_bin: str = field(default_factory=lambda: os.environ.get("DEVLAB_VAGRANT", "vagrant"))
+    # Name of the snapshot taken after the first successful `vagrant up`; used by Reset.
+    clean_snapshot: str = "devlab-clean"
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "progress.sqlite3"

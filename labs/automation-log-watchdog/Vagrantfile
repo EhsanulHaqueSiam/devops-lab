@@ -1,0 +1,17 @@
+# -*- mode: ruby -*-
+# Lab: Build an automated log watchdog with Bash and Python
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+  config.vm.hostname = "automation-lab"
+
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "devops-lab-automation-log-watchdog"
+    vb.memory = 1024
+    vb.cpus = 1
+    vb.linked_clone = true
+  end
+
+  config.vm.provision "shell", path: "provision.sh"
+end

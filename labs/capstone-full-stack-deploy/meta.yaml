@@ -1,0 +1,24 @@
+id: capstone-full-stack-deploy
+title: Capstone — Deploy, monitor, harden, and back up a production stack
+stage: 10
+order: 1
+summary: >
+  Bring together Git, Docker Compose, reverse proxying, Prometheus monitoring,
+  and automated backups: repair and launch the ~/capstone stack, commit your
+  changes cleanly in Git, and verify all production checks pass.
+difficulty: advanced
+estimated_minutes: 60
+tier: pro
+tags: [capstone, docker, prometheus, git, backup, production]
+resources:
+  memory_mb: 2048
+  cpus: 2
+  disk_gb: 12
+check:
+  script: check.sh
+  timeout_seconds: 60
+hints:
+  - Inspect `~/capstone/docker-compose.yml` and `~/capstone/prometheus/prometheus.yml`.
+  - Ensure `web` proxies to `api:5000`, `api` connects to `redis:6379` (not localhost), and Prometheus scrapes `api:5000`.
+  - Schedule an executable backup script `/home/vagrant/capstone/backup.sh` in crontab and run it once so `/var/backups/capstone/latest.txt` exists.
+  - Commit all your fixes in `~/capstone` so `git status` is clean.

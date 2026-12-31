@@ -1,0 +1,37 @@
+{% set passed_count = result.checks | selectattr('passed') | list | length if result.checks else 0 %}
+{% set total_count = result.checks | length if result.checks else 0 %}
+<div class="check-summary" data-passed="{{ passed_count }}" data-total="{{ total_count }}">
+{% if result.error %}
+<div class="alert fail"><strong>Check could not complete:</strong> {{ result.error }}</div>
+{% if result.output %}<details><summary>Checker output</summary><pre class="log">{{ result.output }}</pre></details>{% endif %}
+{% elif result.passed %}
+<div class="alert ok">
+  <strong>All checks passed.</strong> Nice work, this lab is complete.
+  {% if earned_xp %}
+  <div style="margin-top:6px">
+    <strong>★ +{{ earned_xp }} XP earned!</strong>
+    {% if first_try_bonus %}<span> (+{{ first_try_bonus }} XP First-Try Ace bonus!)</span>{% endif %}
+    · <a href="/rewards">View Rewards &amp; Badges →</a>
+  </div>
+  {% else %}
+  <a href="/rewards">View Rewards →</a>
+  {% endif %}
+</div>
+{% else %}
+<div class="alert warn"><strong>Not yet:</strong> {{ passed_count }} of {{ total_count }} checks pass.</div>
+{% endif %}
+</div>
+{% if result.checks %}
+<ul class="checklist">
+  {% for c in result.checks %}
+  <li class="{{ 'pass' if c.passed else 'fail' }}">
+    <span class="mark">{{ '✓' if c.passed else '✗' }}</span>
+    <div>
+      <strong>{{ c.name }}</strong>
+      {% if c.message %}<div class="small">{{ c.message }}</div>{% endif %}
+      {% if not c.passed and c.hint %}<div class="hint">Hint: {{ c.hint }}</div>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

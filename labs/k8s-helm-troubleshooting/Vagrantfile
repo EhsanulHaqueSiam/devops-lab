@@ -1,0 +1,17 @@
+# -*- mode: ruby -*-
+# Lab: Troubleshoot a broken Kubernetes Helm release
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+  config.vm.hostname = "k8s-lab"
+
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "devops-lab-k8s-helm-troubleshooting"
+    vb.memory = 2048
+    vb.cpus = 2
+    vb.linked_clone = true
+  end
+
+  config.vm.provision "shell", path: "provision.sh"
+end

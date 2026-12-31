@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% from "macros/stickers.html" import badge_sticker, rank_crest, cert_seal, xp_spark %}
+{% block title %}{{ user.name }} · Profile · DevOps Lab{% endblock %}
+{% block content %}
+<div class="container">
+  {# Unique DevOps Engineer ID Banner #}
+  <section class="profile-banner">
+    <div class="profile-grid">
+      <div class="profile-id">
+        <div class="avatar-ring">
+          <div class="avatar-mono">{{ initials }}</div>
+          <span class="avatar-pulse" title="Local VM Lab Active"></span>
+        </div>
+        <div>
+          <div class="profile-kicker">DEVOPS ENGINEER ID · #{{ '%04d' | format(user.id) }}</div>
+          <h1>{{ user.name }}</h1>
+          <div class="profile-role">{{ role }}</div>
+          <p class="profile-bio">{{ bio }}</p>
+          <div class="profile-meta-row">
+            <span>{{ user.email }}</span>
+            <span>·</span>
+            <span class="plan-chip">{{ user.tier | upper }} PLAN</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-crest-box">
+        {{ rank_crest(rewards.level, 78) }}
+        <div class="crest-info">
+          <div class="crest-rank">{{ rewards.rank }}</div>
+          <div class="crest-xp">{{ xp_spark(14) }} {{ rewards.xp }} XP</div>
+          {% if rewards.next_level %}
+          <div class="small muted">{{ rewards.next_level.xp_remaining }} XP to L{{ rewards.next_level.level }}</div>
+          {% else %}
+          <div class="small" style="color:var(--ok);font-weight:600">Max Rank</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-xp-bar">
+      <div class="bar" style="width:100%;height:8px"><i style="width:{{ rewards.level_pct }}%"></i></div>
+      <div class="profile-actions">
+        <a class="open" style="margin:0" href="/rewards">Rewards &amp; Certificates</a>
+        <a class="ghost" href="/certifications">Exams &amp; Certs</a>
+        <a class="ghost" href="/">DevOps Roadmap</a>
+        <a class="ghost" href="/roadmaps/linux">Linux Sysadmin</a>
+        <form method="post" action="/logout" style="margin-left:auto"><button type="submit" class="ghost">Log out</button></form>
+      </div>
+    </div>
+  </section>
+
+  {# Live Stats Tiles #}
+  <div class="stat-tiles">
+    <div class="stat-tile">
+      <div class="stat-val">{{ rewards.xp }}</div>
+      <div class="stat-lbl">Total XP Earned</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-val">{{ rewards.completed_labs }}/{{ rewards.total_labs }}</div>
+      <div class="stat-lbl">VM Labs Passed</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-val">{{ rewards.badges_unlocked }}/{{ rewards.badges | length }}</div>
+      <div class="stat-lbl">Stickers Unlocked</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-val">{{ exams_passed }}/{{ exam_tracks | length }}</div>
+      <div class="stat-lbl">Mock Exams Passed</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-val">{{ linux_done }}/{{ linux_total }}</div>
+      <div class="stat-lbl">Linux Stages</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-val">{{ topics_done }}/{{ topics_total }}</div>
+      <div class="stat-lbl">DevOps Topics</div>
+    </div>
+  </div>
+
+  {# Exams & Certification Labs Progress (RHCSA, RHCE, CKA) #}
+  <section class="panel" style="margin:18px 0">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+      <div>
+        <h2 style="margin:0 0 2px;font-size:18px">Exams &amp; Certification Labs</h2>
+        <p class="small muted" style="margin:0">Track RHCSA, RHCE, and CKA objectives and launch live auto-graded mock exam VMs.</p>
+      </div>
+      <a class="ghost" href="/certifications">All Exam Roadmaps →</a>
+    </div>
+
+    <div class="profile-exam-grid">
+      {% for et in exam_tracks %}
+      <div class="profile-exam-card {{ 'passed' if et.lab_status == 'completed' else '' }}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span class="plan-chip">{{ et.code }}</span>
+          {% if et.lab_status == 'completed' %}
+          <span class="badge running">✓ Mock Passed</span>
+          {% elif et.lab_status == 'in_progress' %}
+          <span class="badge busy">In Progress</span>
+          {% else %}
+          <span class="badge">Mock Ready</span>
+          {% endif %}
+        </div>
+        <strong style="margin-top:6px;font-size:15px">{{ et.title }}</strong>
+        <div class="small muted">{{ et.obj_done }}/{{ et.obj_total }} objectives · {{ et.domains_done }}/{{ et.domains_total }} domains</div>
+        <div class="bar" style="width:100%;margin:6px 0 10px"><i style="width:{{ et.obj_pct }}%"></i></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">
+          <a class="ghost" href="/certifications/{{ et.id }}">Checklist</a>
+          <a class="open" style="margin:0;padding:5px 12px;font-size:13px" href="/exams/{{ et.id }}">Mock Lab →</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {# Die-Cut DevOps Laptop Sticker Wall #}
+  <section class="sticker-wall">
+    <div class="wall-head">
+      <div>
+        <h2>DevOps Laptop Sticker Wall</h2>
+        <p class="small">Pass hands-on VM labs to peel and collect die-cut DevOps stickers.</p>
+      </div>
+      <span class="wall-count">{{ rewards.badges_unlocked }} / {{ rewards.badges | length }} collected</span>
+    </div>
+
+    {% for group_name in ("Milestones", "Core DevOps & Linux Labs", "Certification Mock Exams") %}
+    <div class="wall-section">
+      <div class="wall-group-title">{{ group_name }}</div>
+      <div class="wall-grid">
+        {% for b in rewards.badges if b.group == group_name %}
+        <div class="sticker-slot {{ 'unlocked' if b.unlocked else 'locked' }}">
+          {{ badge_sticker(b.id, b.unlocked, 64) }}
+          <span class="sticker-caption">{{ b.title }}</span>
+          <span class="sticker-goal">{{ b.description }}</span>
+          <span class="sticker-xp">{{ '✓ Earned' if b.unlocked else b.xp_hint }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  {# Two-column bottom: Certificates + Edit Profile #}
+  <div class="profile-bottom">
+    <section class="panel">
+      <h2 style="margin:0 0 12px;font-size:17px">Certificates Shelf</h2>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        {% for cert in rewards.certificates %}
+        <div class="cert-mini {{ 'unlocked' if cert.unlocked else '' }}">
+          <div style="flex-shrink:0;opacity:{{ '1' if cert.unlocked else '0.35' }}">{{ cert_seal(42) }}</div>
+          <div style="flex:1;min-width:0">
+            <strong style="font-size:14px">{{ cert.title }}</strong>
+            <div class="small muted">{{ cert.progress_text }}</div>
+          </div>
+          {% if cert.unlocked %}
+          <a class="ghost" href="/rewards/certificate/{{ cert.id }}">View →</a>
+          {% else %}
+          <span class="badge">Locked</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin:0 0 12px;font-size:17px">Customize Profile</h2>
+      <form method="post" action="/account/profile" class="auth-form">
+        <label>
+          <span>Role / Title</span>
+          <input type="text" name="role" value="{{ role }}" maxlength="60" placeholder="DevOps & Linux Engineer">
+        </label>
+        <label>
+          <span>Short Bio</span>
+          <input type="text" name="bio" value="{{ bio }}" maxlength="180" placeholder="What are you building or studying?">
+        </label>
+        <button type="submit" class="open" style="align-self:flex-start;margin-top:4px">Save Profile</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

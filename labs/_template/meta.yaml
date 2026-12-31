@@ -1,0 +1,17 @@
+id: my-new-lab            # must match the folder name
+title: Short, action-oriented title
+stage: 0                  # 0-10, see docs/PLAN.md
+order: 1                  # position within the stage
+summary: One or two sentences shown on the roadmap card.
+difficulty: beginner      # beginner | intermediate | advanced
+estimated_minutes: 20
+tier: community           # community | pro
+tags: []
+resources:
+  memory_mb: 1024
+  cpus: 1
+  disk_gb: 5
+check:
+  script: check.sh
+  timeout_seconds: 60
+hints: []

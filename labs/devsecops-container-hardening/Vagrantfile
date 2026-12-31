@@ -1,0 +1,18 @@
+# -*- mode: ruby -*-
+# Lab: Harden an insecure Docker container and remove hardcoded secrets
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+  config.vm.hostname = "devsecops-lab"
+
+  config.vm.network "forwarded_port", guest: 8088, host: 18088, host_ip: "127.0.0.1", auto_correct: true
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "devops-lab-devsecops-container-hardening"
+    vb.memory = 1536
+    vb.cpus = 2
+    vb.linked_clone = true
+  end
+
+  config.vm.provision "shell", path: "provision.sh"
+end

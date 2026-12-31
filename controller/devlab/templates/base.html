@@ -1,0 +1,130 @@
+{% from "macros/stickers.html" import rewards_icon, xp_spark %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}DevOps Lab{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ static_url('app.css') if static_url is defined else '/static/app.css' }}">
+  {% block head %}{% endblock %}
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("dl:theme");
+        if (saved === "dark" || saved === "light") document.documentElement.dataset.theme = saved;
+      } catch (e) {}
+    })();
+  </script>
+  <script src="{{ asset('htmx') }}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<div class="app">
+  <header class="top">
+    <a class="brand" href="/">
+      <span class="brand-logo" aria-hidden="true">&gt;_</span>
+      <span class="brand-text">
+        <b>DevOps Lab</b>
+        <span class="brand-ver">v{{ version }}</span>
+      </span>
+    </a>
+
+    <nav class="tabs" aria-label="Views">
+      <a href="/home" class="{{ 'on' if active_nav == 'home' else '' }}">Home</a>
+      <a href="/" class="{{ 'on' if active_nav in ('road', 'linux', 'linux_road') else '' }}">Roadmap</a>
+      <a href="/labs/{{ default_lab_id | default('compose-broken-app') }}" class="{{ 'on' if active_nav == 'lab' else '' }}">Lab</a>
+      <a href="/certifications" class="{{ 'on' if active_nav in ('certs', 'exams') else '' }}">Exams &amp; Certs</a>
+      <a href="/rewards" class="{{ 'on' if active_nav == 'rewards' else '' }}">{{ rewards_icon(14) }} Rewards</a>
+      <a href="/preflight" class="{{ 'on' if active_nav == 'preflight' else '' }}">Pre-flight</a>
+    </nav>
+
+    <div class="nav-right">
+      <a class="xp-pill" href="/rewards" title="{{ nav_completed | default(0) }} of {{ nav_total | default(17) }} labs completed">
+        {{ xp_spark(13) }}
+        <span>{{ nav_xp | default(0) }} XP</span>
+        <span class="xp-lvl">L{{ nav_level | default(1) }}</span>
+      </a>
+
+      <button class="icon-btn" id="theme-toggle" type="button" title="Toggle Light / Dark theme" aria-label="Toggle theme">
+        <span class="icon-sun" aria-hidden="true">☀</span>
+        <span class="icon-moon" aria-hidden="true">☾</span>
+      </button>
+
+      <div class="auth-nav">
+        {% if current_user %}
+        <a class="user-pill" href="/account" title="View profile">
+          <span class="user-dot">{{ current_user.name[:1] | upper }}</span>
+          <span>{{ current_user.name }}</span>
+        </a>
+        <form method="post" action="/logout" style="display:inline"><button type="submit" class="ghost">Log out</button></form>
+        {% else %}
+        <a class="ghost" href="/login">Log in</a>
+        <a class="ghost auth-cta" href="/signup">Sign up</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="{% block main_class %}page{% endblock %}">
+    {% block content %}{% endblock %}
+    <footer class="site-footer no-print">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="brand" style="margin-bottom:8px">
+            <span class="brand-logo" aria-hidden="true">&gt;_</span>
+            <b>DevOps Lab</b>
+          </div>
+          <p class="small muted" style="margin:0 0 12px;max-width:34ch">
+            Hands-on Linux, DevOps, and Certification labs running locally on your own machine — zero cloud bill.
+          </p>
+          <span class="footer-status"><i class="dot ok"></i> Local Engine v{{ version }}</span>
+        </div>
+
+        <div class="footer-col">
+          <h4>Learn</h4>
+          <a href="/">DevOps Roadmap</a>
+          <a href="/roadmaps/linux">Linux Sysadmin Roadmap</a>
+          <a href="/linux">Linux Command Reference</a>
+          <a href="/labs/{{ default_lab_id | default('compose-broken-app') }}">Practice Lab Workbench</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Certifications</h4>
+          <a href="/certifications/rhcsa">RHCSA (EX200)</a>
+          <a href="/certifications/rhce">RHCE (EX294)</a>
+          <a href="/certifications/cka">CKA (Kubernetes)</a>
+          <a href="/rewards">Badges &amp; Certificates</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>System</h4>
+          <a href="/preflight">Pre-flight Check</a>
+          <a href="/account">Profile &amp; Stickers</a>
+          <a href="/home">Overview</a>
+          <a href="/api/health" target="_blank" rel="noopener">Controller API</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Open-Core Local Learning Platform · VirtualBox + Vagrant + FastAPI</span>
+        <span>{{ nav_completed | default(0) }} / {{ nav_total | default(17) }} labs completed · ★ {{ nav_xp | default(0) }} XP</span>
+      </div>
+    </footer>
+  </main>
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById("theme-toggle");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var r = document.documentElement;
+      var next = r.dataset.theme === "dark" ? "light" : "dark";
+      r.dataset.theme = next;
+      try { localStorage.setItem("dl:theme", next); } catch (e) {}
+    });
+  })();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

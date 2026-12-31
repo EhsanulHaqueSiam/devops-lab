@@ -1,0 +1,36 @@
+name: New Lab Proposal
+description: Propose a new hands-on lab for the free curriculum (Stages 0-3)
+labels: ["new lab", "good first lab"]
+body:
+  - type: input
+    id: lab-id
+    attributes:
+      label: Lab ID (folder name)
+      placeholder: e.g. linux-permissions-fix
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Curriculum Stage
+      options:
+        - "0: Linux, Git, networking"
+        - "1: Bash/Python automation"
+        - "2: Docker and Compose"
+        - "3: CI/CD"
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Scenario & Learning Goal
+      description: What is broken or needs to be built, and what will the learner practice?
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Proposed Checks
+      description: List the pass/fail assertions `check.sh` will verify.
+    validations:
+      required: true

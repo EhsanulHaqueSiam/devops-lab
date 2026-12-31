@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ lab.title }} · DevOps Lab{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('xterm_css') }}">{% endblock %}
+{% block main_class %}body{% endblock %}
+{% block content %}
+<nav class="rail" aria-label="Learning path">
+  <div style="margin:0 8px 10px"><a class="small" href="/">← DevOps Roadmap</a></div>
+  <h2>All Labs ({{ ordered_labs | length }})</h2>
+  <ol>
+    {% for item in ordered_labs %}
+    {% set st = all_progress.get(item.id, {}).get('status', 'not_started') %}
+    <li>
+      <a href="/labs/{{ item.id }}" class="{{ 'on' if item.id == lab.id else '' }}" {% if item.id == lab.id %}aria-current="step"{% endif %} title="Stage {{ item.stage }}: {{ item.stage_name }}">
+        <span class="no">{{ item.stage }}</span>
+        <span>{{ item.title }}</span>
+        {% if st == 'completed' %}
+        <span class="st ok">Done</span>
+        {% elif item.tier != 'community' %}
+        <em class="st pro">Pro</em>
+        {% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="note">Stages 4 to 10 are marked Pro. Stages 0 to 3 are free and open source.</p>
+</nav>
+
+<section class="guide" aria-live="polite">
+  <div class="gt" role="tablist">
+    <button type="button" role="tab" class="pane-tab on" data-tab="guide">Guide</button>
+    <button type="button" role="tab" class="pane-tab" data-tab="checks">
+      Checks
+      <span id="checks-tab-badge" class="tab-count">{% if progress.last_result and progress.last_result.checks %}{{ progress.last_result.checks | selectattr('passed') | list | length }}/{{ progress.last_result.checks | length }}{% endif %}</span>
+    </button>
+    {% if lab.hints %}
+    <button type="button" role="tab" class="pane-tab" data-tab="hints">Hints ({{ lab.hints | length }})</button>
+    {% endif %}
+    <button type="button" role="tab" class="pane-tab" data-tab="tools"
+            hx-get="/labs/{{ lab.id }}/tools" hx-target="#tools-panel" hx-swap="innerHTML">Tools</button>
+    <button type="button" role="tab" class="pane-tab" data-tab="logs">Logs</button>
+  </div>
+
+  <div class="tab-panel active" data-panel="guide">
+    <h1>{{ lab.title }}</h1>
+    <p class="meta">
+      Stage {{ lab.stage }} · 1 VM · {{ (lab.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ lab.resources.get('cpus', 1) }} vCPU · about {{ lab.estimated_minutes }} minutes
+      {% if progress.status == 'completed' %} · <strong style="color:var(--ok)">Completed</strong>{% endif %}
+    </p>
+    <div class="markdown" id="lab-guide">{{ guide | safe }}</div>
+    <div class="guide-nav">
+      {% if prev_lab %}<a class="ghost" href="/labs/{{ prev_lab.id }}">← {{ prev_lab.title }}</a>{% endif %}
+      {% if next_lab %}<a class="ghost" href="/labs/{{ next_lab.id }}" style="margin-left:auto">{{ next_lab.title }} →</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="tab-panel" data-panel="checks">
+    <h1>Checks</h1>
+    <p class="meta">Press <strong>Check my work</strong> in the terminal bar to run the lab validator inside the VM.</p>
+    <div id="check-result" aria-live="polite">
+      {% if progress.last_result %}
+        {% set result = progress.last_result %}
+        {% include "partials/check.html" %}
+      {% else %}
+        <p class="muted">No checks run yet. Start the lab VM, complete the steps, and click <strong>Check my work</strong>.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if lab.hints %}
+  <div class="tab-panel" data-panel="hints">
+    <h1>Hints</h1>
+    <p class="meta">Reveal one hint at a time if you get stuck.</p>
+    <ol class="hint-list" id="hint-list">
+      {% for h in lab.hints %}
+      <li class="hint-card" data-hint-idx="{{ loop.index0 }}" {% if loop.index0 > 0 %}hidden{% endif %}>
+        <span class="hint-num">Hint {{ loop.index }}</span>
+        <p>{{ h }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if lab.hints | length > 1 %}
+    <button type="button" class="ghost" id="reveal-hint">Reveal next hint</button>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="tab-panel" data-panel="tools">
+    <h1>DevOps &amp; Monitoring Tools</h1>
+    <p class="meta">Install Docker, OpenTofu, Ansible, Helm, Trivy, Gitea, Prometheus, Grafana, cAdvisor, or Node Exporter inside <code>{{ lab.id }}</code>.</p>
+    <div id="tools-panel"></div>
+  </div>
+
+  <div class="tab-panel" data-panel="logs">
+    <h1>VM operation logs</h1>
+    <p class="meta">Live output from Vagrant when starting, stopping, resetting, or destroying the VM.</p>
+    <div id="job" hx-get="/labs/{{ lab.id }}/job" hx-trigger="load" hx-swap="innerHTML"></div>
+  </div>
+</section>
+
+<section class="tw workbench" data-lab="{{ lab.id }}" aria-label="Lab terminal and VS Code">
+  <div id="status" class="th"
+       hx-get="/labs/{{ lab.id }}/status"
+       hx-trigger="load, lab-status-changed from:body, every 15s"
+       hx-swap="innerHTML">
+    <span class="ttl">Checking VM state…</span>
+  </div>
+
+  <div class="tw-tabs" role="tablist">
+    <button type="button" role="tab" class="tw-tab on" data-right-tab="terminal">&gt;_ Terminal</button>
+    <button type="button" role="tab" class="tw-tab" data-right-tab="vscode"
+            hx-get="/labs/{{ lab.id }}/vscode" hx-target="#vscode-pane" hx-swap="innerHTML">&lt;/&gt; VS Code</button>
+    <button type="button" role="tab" class="tw-tab" data-right-tab="browser"
+            hx-get="/labs/{{ lab.id }}/browser" hx-target="#browser-pane" hx-swap="innerHTML">🌐 Browser</button>
+    <button type="button" class="tw-tab tw-fs" id="tw-fullscreen" title="Expand Terminal / VS Code / Browser to full screen">⛶ Fullscreen</button>
+  </div>
+
+  <div class="term-host" id="terminal-pane">
+    <div id="terminal"></div>
+  </div>
+
+  <div class="vscode-host" id="vscode-pane" hidden></div>
+  <div class="vscode-host" id="browser-pane" hidden></div>
+
+  <div class="res" id="res" role="status">
+    <span id="term-dot" class="dot"></span>
+    <span id="term-state">Start the lab to open the terminal.</span>
+    <div class="res-tools">
+      {% for p in lab.forwarded_ports %}
+      <a class="port-link" href="http://127.0.0.1:{{ p.host }}/" target="_blank" rel="noopener"
+         title="Forwarded from VM port {{ p.guest }}">↗ :{{ p.host }}</a>
+      {% endfor %}
+      <button id="term-font-down" class="btn small" type="button" title="Smaller font">A-</button>
+      <button id="term-font-up" class="btn small" type="button" title="Larger font">A+</button>
+      <button id="term-clear" class="btn small" type="button">Clear</button>
+      <button id="term-connect" class="btn small" type="button" disabled>Connect</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('xterm_js') }}"></script>
+<script src="{{ asset('xterm_fit') }}"></script>
+<script src="{{ static_url('lab.js') if static_url is defined else '/static/lab.js' }}"></script>
+{% endblock %}

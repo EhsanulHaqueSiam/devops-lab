@@ -1,0 +1,24 @@
+id: linux-service-rescue
+title: Rescue a broken Linux service and Git repo
+stage: 0
+order: 1
+summary: >
+  A small internal web service won't start after a server handover, its firewall
+  blocks traffic, and the config repo has an uncommitted fix on the wrong branch.
+  Diagnose and repair all three.
+difficulty: beginner
+estimated_minutes: 25
+tier: community
+tags: [linux, systemd, permissions, networking, git]
+resources:
+  memory_mb: 1024
+  cpus: 1
+  disk_gb: 6
+check:
+  script: check.sh
+  timeout_seconds: 45
+hints:
+  - Check `systemctl status statuspage` and `journalctl -u statuspage -n 30`.
+  - Inspect file permissions on `/opt/statuspage/server.py` and the ExecStart path in `/etc/systemd/system/statuspage.service`.
+  - Check `ss -tulpn` and `sudo ufw status` to see if port 8081 is reachable.
+  - Inside `/home/vagrant/statuspage-config`, run `git status` and `git branch -a`.

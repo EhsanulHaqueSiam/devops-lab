@@ -1,0 +1,9 @@
+[project]
+name = "devops-learning-lab"
+version = "0.1.0"
+description = "Hands-on DevOps labs that run on your own machine (VirtualBox + Vagrant)."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["controller"]
+testpaths = ["controller/tests"]

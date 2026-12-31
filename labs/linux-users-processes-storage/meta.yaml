@@ -1,0 +1,23 @@
+id: linux-users-processes-storage
+title: Linux users, groups, ACLs, processes and swap storage
+stage: 0
+order: 3
+summary: >
+  Create a deployer user and ops group with ACL access to /srv/releases, stop a
+  runaway background process cleanly, and allocate + enable a 256 MB swap file.
+difficulty: beginner
+estimated_minutes: 25
+tier: community
+tags: [linux, users, acl, processes, swap, storage]
+resources:
+  memory_mb: 1024
+  cpus: 1
+  disk_gb: 6
+check:
+  script: check.sh
+  timeout_seconds: 45
+hints:
+  - "Create group `ops` and user `deployer` in group `ops`: `sudo groupadd -f ops && sudo useradd -m -G ops deployer`."
+  - "Grant `deployer` `rwx` ACL on `/srv/releases`: `sudo setfacl -m u:deployer:rwx /srv/releases`."
+  - "Find and stop `rogue-worker.sh` (`pgrep -af rogue-worker` and `sudo kill <pid>`)."
+  - "Create `/swapfile-lab` (256M), `chmod 600`, `mkswap`, and `swapon`."

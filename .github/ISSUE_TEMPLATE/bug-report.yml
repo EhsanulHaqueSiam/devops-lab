@@ -1,0 +1,22 @@
+name: Bug Report
+description: Report a problem with the portal, controller, or a lab
+labels: ["bug"]
+body:
+  - type: input
+    id: os
+    attributes:
+      label: Host OS & Versions
+      placeholder: e.g. Windows 11, VirtualBox 7.2, Vagrant 2.4.9, Python 3.13
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error / Job Log Output
+      render: text
