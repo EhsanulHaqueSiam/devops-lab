@@ -1,18 +1,29 @@
-{% set summary = {'ok': 'Ready to go: this machine can run the labs.',
-                  'warn': 'You can run the labs, but read the warnings below.',
-                  'fail': 'Fix the failed items below before starting a lab.'} %}
-<div class="alert {{ report.status }}">{{ summary[report.status] }}</div>
-<table class="preflight">
-  <thead><tr><th></th><th>Check</th><th>Result</th><th>What to do</th></tr></thead>
-  <tbody>
-  {% for item in report['items'] %}
-    <tr class="{{ item.status }}">
-      <td class="mark">{{ {'ok': '✓', 'warn': '!', 'fail': '✗'}[item.status] }}</td>
-      <td>{{ item.name }}</td>
-      <td>{{ item.detail }}</td>
-      <td class="small">{{ item.fix }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-<button class="btn" hx-get="/preflight/results" hx-target="#preflight" hx-swap="innerHTML">Run again</button>
+{% from "macros/icons.html" import icon %}
+{% set summary = {
+  'ok': 'This computer is ready to run lab VMs.',
+  'warn': 'Review the warnings before starting a VM.',
+  'fail': 'Fix the problems below before starting a VM.'
+} %}
+{% set labels = {'ok': 'Passed', 'warn': 'Warning', 'fail': 'Failed'} %}
+<p class="study-loading">Checking Vagrant, VirtualBox and hardware…</p>
+<div class="host-results">
+  <p class="host-{{ report.status }}">{{ summary[report.status] }}</p>
+  {% if report.status == 'fail' %}
+  <p>Without a VM, you can {% if has_practice %}<a href="/labs/compose-broken-app#practice">fix Docker Compose settings</a>,{% endif %} <a href="/roadmaps/linux">study Linux</a> or <a href="/certifications">practice exam objectives</a>.</p>
+  {% endif %}
+  <ul class="study-list">
+    {% for item in report['items'] %}
+    <li class="host-row">
+      <strong>{{ item.name }}</strong>
+      <span class="host-{{ item.status }}">
+        {{ icon({'ok': 'check', 'fail': 'cross', 'warn': 'clock'}[item.status], 16) }}
+        {{ labels[item.status] }}
+      </span>
+      <div>
+        {{ item.detail }}
+        {% if item.fix %}<p>{{ item.fix | urlize(rel="noopener") }}</p>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>

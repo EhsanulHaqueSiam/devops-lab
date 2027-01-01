@@ -1,0 +1,75 @@
+:root {
+  --panel-speed: 250ms;
+  --quick: 150ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-keyboard]) {
+    interpolate-size: allow-keywords;
+  }
+  :root:not([data-keyboard]) :is(.stage, .lesson details, .tool-info details)::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: block-size var(--panel-speed) var(--ease-out),
+                opacity var(--quick) ease, content-visibility var(--panel-speed) allow-discrete;
+  }
+  :root:not([data-keyboard]) :is(.stage, .lesson details, .tool-info details)[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  :root:not([data-keyboard]) :is(.vm-options > div, #more-nav:not([hidden])) {
+    transform-origin: top right;
+    transition: opacity var(--quick) ease, transform var(--panel-speed) var(--ease-out);
+    @starting-style { opacity: 0; transform: translateY(-6px) scale(.96); }
+  }
+  :root:not([data-keyboard]) :is(.topic-actions .btn, .diagram-node, .feature .primary svg:last-child,
+    .course-resource svg:last-child, .stage-symbol, .code-actions button, .header-search svg, .library-row .ghost) {
+    transition: transform .16s var(--ease-out), border-color var(--quick) ease, background-color var(--quick) ease;
+  }
+  :root:not([data-keyboard]) :is(.code-actions button, .diagram-node, .header-search):active { transform: scale(.96); }
+  :root:not([data-keyboard]) .segments a { transform-origin: bottom; }
+  #theme-toggle svg { transition: transform var(--panel-speed) var(--ease-out), opacity .16s ease; }
+  @starting-style {
+    :root:not([data-keyboard]) #theme-toggle svg { transform: rotate(-65deg) scale(.65); opacity: .1; }
+  }
+  :root[data-theme-reveal]::view-transition-old(root), :root[data-theme-reveal]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  :root[data-theme-reveal]::view-transition-new(root) { animation: theme-reveal var(--panel-speed) var(--ease-out) both; }
+  @keyframes theme-reveal {
+    from { clip-path: circle(0 at var(--theme-x) var(--theme-y)); }
+    to { clip-path: circle(150% at var(--theme-x) var(--theme-y)); }
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .feature .primary:hover svg:last-child { transform: translateX(3px); }
+  .course-resource:hover svg:last-child { transform: translate(2px, -2px); }
+  .stage summary:hover .stage-symbol, .diagram-node:hover { transform: translateY(-2px); }
+  .diagram-node:hover { border-color: var(--mute); }
+  .header-search:hover svg { transform: scale(1.08); }
+}
+.trace {
+  position: absolute; inset: -4px auto auto -4px; height: 8px; width: 8px;
+  background: var(--accent); border-radius: 50%; opacity: 0; pointer-events: none;
+}
+.diagram-title, .trace-path { display: flex; align-items: center; gap: 7px; }
+.diagram-title { padding: 8px 13px 0; justify-content: space-between; color: var(--mute); font-size: 12px; }
+.trace-path { min-height: 32px; color: var(--accent); font-size: 13px; font-weight: 560; }
+.diagram-title + .diagram-flow { padding-top: 12px; }
+[data-failed] .trace { background: var(--fail); }
+:root[data-keyboard] * { transition-duration: 0s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .diagram-node, .topic-item, .stage summary { transition: color .12s ease !important; }
+}
+
+
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-theme-reveal]) .site-header { view-transition-name: navigation; }
+  :root:not([data-theme-reveal])::view-transition-old(root) {
+    animation: lab-out 150ms var(--ease-out) both;
+  }
+  :root:not([data-theme-reveal])::view-transition-new(root) {
+    animation: lab-in 280ms var(--ease-out) both;
+  }
+  @keyframes lab-out { to { opacity: 0; transform: translateY(-16px) scale(.985); } }
+  @keyframes lab-in { from { opacity: .15; transform: translateY(28px) scale(.985); } }
+}

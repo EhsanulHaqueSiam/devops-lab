@@ -3,9 +3,8 @@ title: Fix a broken Git CI/CD pipeline
 stage: 3
 order: 1
 summary: >
-  A local Git repository triggers a CI/CD pipeline on every push to main,
-  running tests and deploying an artifact. The pipeline is failing — fix the
-  broken test and build script, push to main, and get a green deployment.
+  Every push to main runs pytest and deploys the app. Fix the calculation that
+  fails the test, correct the deployment path and push again.
 difficulty: intermediate
 estimated_minutes: 35
 tier: community

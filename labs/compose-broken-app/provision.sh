@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision the "broken Docker Compose app" lab.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -30,11 +29,9 @@ cd /home/vagrant/app
 docker compose up -d || true
 
 cat > /etc/motd <<'EOF'
-
   DevOps Lab: Fix a broken Docker Compose app
-  -------------------------------------------
-  The app lives in ~/app. Make  curl http://localhost:8080/  return a hit counter.
-  Press "Check" in the portal when you think it's fixed.
 
+  Edit ~/app/docker-compose.yml so curl http://localhost:8080/ returns a
+  hit count that increases with each request. Select "Check my work".
 EOF
 echo "==> Provisioning complete"

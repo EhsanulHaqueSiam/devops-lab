@@ -1,11 +1,11 @@
 id: exam-cka-mock
-title: CKA Practice Lab — Deployments, ConfigMaps, Services & NetworkPolicy
+title: "CKA practice lab: Deployments, ConfigMaps, Services and NetworkPolicy"
 stage: 5
 order: 10
 summary: >
-  Hands-on CKA-style Kubernetes cluster mock on k3s: create namespace cka-exam,
-  ConfigMap, 3-replica Deployment with readinessProbe, ClusterIP Service,
-  NetworkPolicy, and export running pod names.
+  Deploy three replicas in the cka-exam namespace on k3s. Configure a ConfigMap,
+  a readiness probe, a ClusterIP Service and a NetworkPolicy. Export the names
+  of the running pods.
 difficulty: advanced
 estimated_minutes: 50
 tier: pro

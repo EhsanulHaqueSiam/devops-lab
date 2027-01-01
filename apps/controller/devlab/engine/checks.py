@@ -1,4 +1,3 @@
-"""Parse the JSON a lab's check.sh prints on its last line."""
 from __future__ import annotations
 
 import json
@@ -17,8 +16,8 @@ class CheckItem:
 class CheckResult:
     passed: bool
     checks: list[CheckItem] = field(default_factory=list)
-    error: str = ""  # set when the checker itself could not run or misbehaved
-    output: str = ""  # raw output, kept for debugging
+    error: str = ""
+    output: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -29,30 +28,26 @@ class CheckResult:
 
 
 def parse_check_output(stdout: str) -> CheckResult:
-    """Find the last line of stdout that is a JSON object with a "checks" list."""
-    for line in reversed(stdout.strip().splitlines()):
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            data = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(data, dict) or not isinstance(data.get("checks"), list):
-            continue
-        items = []
-        for raw in data["checks"]:
-            if not isinstance(raw, dict) or "name" not in raw:
-                return CheckResult.failure("checker returned a malformed check entry", stdout)
-            items.append(
-                CheckItem(
-                    name=str(raw["name"]),
-                    passed=bool(raw.get("passed", False)),
-                    message=str(raw.get("message", "")),
-                    hint=str(raw.get("hint", "")),
-                )
+    last = stdout.rstrip().rpartition("\n")[2]
+    try:
+        data = json.loads(last)
+    except json.JSONDecodeError:
+        return CheckResult.failure("checker did not print a JSON result on the final line", stdout)
+    if not isinstance(data, dict) or not isinstance(data.get("checks"), list):
+        return CheckResult.failure("checker result must contain a checks list", stdout)
+    if not data["checks"]:
+        return CheckResult.failure("checker returned no checks", stdout)
+    items = []
+    for raw in data["checks"]:
+        if (not isinstance(raw, dict) or not isinstance(raw.get("name"), str)
+                or not raw["name"].strip() or not isinstance(raw.get("passed"), bool)):
+            return CheckResult.failure("checker returned a malformed check entry", stdout)
+        items.append(
+            CheckItem(
+                name=raw["name"],
+                passed=raw["passed"],
+                message=str(raw.get("message", "")),
+                hint=str(raw.get("hint", "")),
             )
-        # Never trust a bare "passed": true; every individual check must pass.
-        passed = bool(items) and all(item.passed for item in items)
-        return CheckResult(passed=passed, checks=items, output=stdout)
-    return CheckResult.failure("checker did not print a JSON result", stdout)
+        )
+    return CheckResult(passed=all(item.passed for item in items), checks=items, output=stdout)

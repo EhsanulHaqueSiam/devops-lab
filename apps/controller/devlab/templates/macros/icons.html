@@ -1,0 +1,62 @@
+{% set paths = {
+  "award": "M8 3h8v6a4 4 0 1 1-8 0zm0 2H3v2a5 5 0 0 0 5 5m8-7h5v2a5 5 0 0 1-5 5m-4 1v7m-4 1h8",
+  "grid": "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  "arrowup": "M12 20V4M5 11l7-7 7 7",
+  "info": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 16v-4m0-4h.01",
+  "eye": "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  "sun": "M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
+  "moon": "M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z",
+  "network": "M9 2h6v6H9zM2 16h6v6H2zm14 0h6v6h-6zM12 8v4H5v4m7-4h7v4",
+  "server": "M3 4h18v6H3zM3 14h18v6H3zM7 7h1m-1 10h1",
+  "store": "M4 6c0-4 16-4 16 0S4 10 4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0",
+  "cpu": "M5 5h14v14H5zm4 4h6v6H9zM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
+  "bars": "M4 20v-6m6 6V9m6 11V4",
+  "branch": "M6 9v12m0-5q12 0 12-7M3 6a3 3 0 1 1 6 0 3 3 0 1 1-6 0m12 0a3 3 0 1 1 6 0 3 3 0 1 1-6 0",
+  "shield": "m12 2 9 4v6q-1 7-9 10-8-3-9-10V6Zm-4 10 3 3 5-6",
+  "activity": "M2 12h5l3-9 4 18 3-9h5",
+  "half": "M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M12 7a5 5 0 0 1 0 10Z",
+  "layers": "m3 7 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 17l9 5 9-5",
+  "next": "M4 12h16m-7-7 7 7-7 7",
+  "clock": "M12 7v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0",
+  "pc": "M3 4h18v13H3zM8 21h8m-4-4v4",
+  "check": "m5 12 4 4L19 6",
+  "term": "M4 6l6 6-6 6m9 0h7",
+  "book": "M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-4-2-10 1v14",
+  "box": "M12 2 3 7v10l9 5 9-5V7L12 2m0 20V12L3 7m9 5 9-5m-5 3-9-5",
+  "list": "M10 6h11M10 12h11M10 18h11M3 6h2m-2 6h2m-2 6h2",
+  "bolt": "m14 2-11 12h8l-1 8 11-12h-8z",
+  "cert": "M18 9A6 6 0 1 1 6 9a6 6 0 1 1 12 0M8 14 6 22l6-3 6 3-2-8",
+  "map": "M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16",
+  "chev": "m9 5 7 7-7 7",
+  "cross": "m6 6 12 12M6 18 18 6",
+  "search": "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
+  "up": "M6 18 18 6M6 6h12v12",
+  "folder": "M2 5h7l3 3h10v12H2z",
+  "expand": "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
+  "collapse": "M9 4v5H4m11-5v5h5m0 6h-5v5m-6 0v-5H4",
+  "menu": "M3 6h18M3 12h18M3 18h18",
+  "user": "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 21a7 6 0 0 1 14 0",
+  "circle": "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0",
+  "down": "m6 9 6 6 6-6",
+  "previous": "M4 12h16m-9-7-7 7 7 7",
+  "settings": "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0"
+} %}
+{% macro icon(name, size=17) -%}
+{% if name == 'logo' %}
+<img class="brand-mark" src="{{ static_url('logo.svg') }}" width="{{ size }}" height="{{ size }}" alt="">
+{% else %}
+<svg aria-hidden="true" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="{{ paths[name] }}"/></svg>
+{% endif %}
+{%- endmacro %}
+
+{% macro technology(name, size=22) -%}
+{% if name in ('linux', 'python', 'docker', 'git', 'kubernetes', 'prometheus', 'nginx', 'redis', 'gnubash', 'ubuntu', 'helm', 'ansible', 'opentofu') %}
+<span aria-hidden="true" class="tech-mark {{ name }}" style="--size:{{ size }}px; --mark:url('/static/tech/{{ name }}.svg')"></span>
+{% else %}
+{{ icon(name, size) }}
+{% endif %}
+{%- endmacro %}
+
+{% macro stage_icon(stage, size=22) -%}
+{{ technology(['linux','python','docker','git','opentofu','kubernetes','prometheus','branch','shield','activity','layers'][stage], size) }}
+{%- endmacro %}

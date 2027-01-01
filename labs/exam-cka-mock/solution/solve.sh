@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for exam-cka-mock.
 set -euo pipefail
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 

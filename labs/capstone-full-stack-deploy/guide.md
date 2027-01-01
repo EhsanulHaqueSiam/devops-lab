@@ -1,22 +1,24 @@
-# Capstone — Deploy, monitor, harden, and back up a production stack
+# Capstone: deploy, monitor, harden and back up a production stack
 
-This capstone brings together everything from Stages 0–9 inside `~/capstone` (a Git repository):
+The Git repository in `~/capstone` contains a hit counter and its monitoring and backup configuration. Apply the skills you practiced in stages 0 to 9.
 
-- **web** (`nginx`) proxying to **api** (`Python`) backed by **redis**
-- **prometheus** scraping metrics from the API
-- **backup.sh** for automated backups
-- **Git** tracking all configuration changes
+- The `web` container runs nginx and forwards requests to the Python service in `api`.
+- The API stores the hit count in `redis`.
+- Prometheus scrapes the API's metrics.
+- Run `backup.sh` to write the backup to `/var/backups/capstone/`.
+
+Track your configuration changes in Git.
 
 ## Goal
 
 1. `curl -s http://localhost:8090/` returns JSON with an incrementing `hits` counter.
-2. Prometheus (`http://localhost:9091`) shows `capstone-api` target as `UP`.
-3. `~/capstone/backup.sh` is executable, has run at least once (creating `/var/backups/capstone/latest.txt`), and is scheduled in `crontab`.
-4. All changes in `~/capstone` are committed in Git with a clean working tree.
+2. Prometheus shows `capstone-api` as `UP` at `http://localhost:9091`.
+3. Make `~/capstone/backup.sh` executable and schedule it in `crontab`. Run it once and check that it creates `/var/backups/capstone/latest.txt`.
+4. Commit all changes in `~/capstone`. Verify that the working tree is clean.
 
 ## Steps
 
-1. Fix `~/capstone/docker-compose.yml` (`8090:80` and `REDIS_HOST: "redis"`) and `~/capstone/prometheus/prometheus.yml` (`api:5000`).
+1. In `~/capstone/docker-compose.yml`, publish `8090:80` and set `REDIS_HOST: "redis"`. In `~/capstone/prometheus/prometheus.yml`, set the scrape target to `api:5000`.
 2. Restart the stack:
 
    ```bash
@@ -39,8 +41,9 @@ This capstone brings together everything from Stages 0–9 inside `~/capstone` (
    git commit -m "Fix capstone stack, monitoring, and backup"
    ```
 
-5. Press **Check**.
+5. Press **Check my work**.
 
 ## What you'll learn
 
-- Operating a complete containerized, monitored, backed-up, version-controlled production stack
+- Repair a multi-container service and verify its health through Prometheus.
+- Schedule backups and record configuration changes in Git.

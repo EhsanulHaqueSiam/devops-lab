@@ -21,7 +21,7 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     from pathlib import Path
 
     url = f"http://{args.host}:{args.port}/"
-    print(f"DevOps Learning Lab portal: {url}")
+    print(f"DevOps Lab portal: {url}")
     if args.open:
         webbrowser.open(url)
     reload_dirs = [str(Path(__file__).resolve().parent)] if args.reload else None
@@ -59,7 +59,7 @@ def _cmd_list(_args: argparse.Namespace) -> int:
 def _cmd_preflight(_args: argparse.Namespace) -> int:
     settings = Settings()
     report = run_preflight(settings.data_dir, settings.vagrant_bin)
-    print(f"Pre-flight status: {report['status'].upper()}")
+    print(f"System check: {report['status'].upper()}")
     for item in report["items"]:
         print(f"  [{item['status']:4}] {item['name']}: {item['detail']}")
         if item["fix"]:
@@ -76,7 +76,7 @@ def _add_serve_args(p: argparse.ArgumentParser) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
-    parser = argparse.ArgumentParser(prog="devlab", description="DevOps Learning Lab CLI")
+    parser = argparse.ArgumentParser(prog="devlab", description="DevOps Lab CLI")
     sub = parser.add_subparsers(dest="command")
 
     p_serve = sub.add_parser("serve", help="start the local web portal (default)")
@@ -89,7 +89,6 @@ def main(argv: list[str] | None = None) -> None:
     p_pre = sub.add_parser("preflight", help="check host requirements (RAM, CPU, VirtualBox, Vagrant)")
     p_pre.set_defaults(func=_cmd_preflight)
 
-    # Default to `serve` when called as `python -m devlab --port 8800`
     if not argv or argv[0].startswith("-"):
         argv = ["serve", *argv]
 

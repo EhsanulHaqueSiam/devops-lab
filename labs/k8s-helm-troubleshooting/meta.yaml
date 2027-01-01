@@ -3,9 +3,9 @@ title: Troubleshoot a broken Kubernetes Helm release
 stage: 5
 order: 1
 summary: >
-  A Helm chart in ~/charts/webapi was deployed to a local k3s cluster in the
-  devlab namespace, but the pod won't become Ready and the Service has no
-  endpoints. Diagnose with kubectl and fix it via helm upgrade.
+  Neither webapi pod is ready, so the Service has no endpoints. Inspect the
+  devlab namespace on k3s with kubectl, fix the chart in ~/charts/webapi and run
+  helm upgrade.
 difficulty: intermediate
 estimated_minutes: 40
 tier: pro

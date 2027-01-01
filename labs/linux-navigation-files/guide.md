@@ -1,13 +1,13 @@
 # Linux files, permissions, symlinks, tar and text processing
 
-Practice the core Linux file and text skills from **roadmap.sh/linux** inside `~/ops`.
+Prepare release `v2` in `~/ops`. This exercise covers file and text tasks from [the Linux roadmap](https://roadmap.sh/linux).
 
 ## Goal
 
-1. Lock down `~/ops/secret.key` to mode `600`.
+1. Set `~/ops/secret.key` to mode `600` so only its owner can read and write it.
 2. Make `~/ops/run.sh` executable.
 3. Point the symlink `~/ops/current` to `~/ops/releases/v2`.
-4. Create a gzip tar archive `~/ops/backup.tar.gz` containing `releases/v2` (`app.conf`).
+4. Create `~/ops/backup.tar.gz`. Include the `releases/v2` directory and its `app.conf` file.
 5. Count how many lines in `~/ops/server.log` contain `ERROR` and write that number into `~/ops/error_count.txt`.
 
 ## Steps

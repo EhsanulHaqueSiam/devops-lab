@@ -3,9 +3,8 @@ title: Linux networking, DNS, SSH keys, rsync and firewall troubleshooting
 stage: 0
 order: 4
 summary: >
-  Configure an internal /etc/hosts entry, generate an Ed25519 SSH key and
-  ~/.ssh/config alias, sync files with rsync, and open port 8085 in UFW so the
-  local API is reachable.
+  Map api.internal in /etc/hosts, generate an Ed25519 key and configure an SSH
+  alias. Copy files with rsync and allow the local API through UFW on port 8085.
 difficulty: beginner
 estimated_minutes: 25
 tier: community

@@ -1,4 +1,3 @@
-"""Points (XP), Ranks, Unlockable Badges, and Certificates computed from real progress."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -54,10 +53,9 @@ def compute_rewards(labs: list[Lab], progress: dict[str, dict], topic_status: di
     completed_ids = {lid for lid, row in progress.items() if row.get("status") == "completed"}
     first_try_ids = {
         lid for lid, row in progress.items()
-        if row.get("status") == "completed" and int(row.get("attempts", 0)) == 1
+        if row.get("status") == "completed" and row.get("completed_on_attempt") == 1
     }
 
-    # 1. Calculate XP breakdown
     lab_points = 0
     bonus_points = 0
     lab_breakdown = []
@@ -65,29 +63,24 @@ def compute_rewards(labs: list[Lab], progress: dict[str, dict], topic_status: di
         base = lab_xp(lab)
         done = lab.id in completed_ids
         first_try = lab.id in first_try_ids
-        earned = (base + (FIRST_TRY_BONUS if first_try else 0)) if done else 0
-        lab_points += base if done else 0
-        bonus_points += FIRST_TRY_BONUS if first_try else 0
+        points = base if done else 0
+        bonus = FIRST_TRY_BONUS if first_try else 0
+        lab_points += points
+        bonus_points += bonus
         lab_breakdown.append({
             "id": lab.id,
             "title": lab.title,
             "stage": lab.stage,
             "difficulty": lab.difficulty,
             "base_xp": base,
-            "earned_xp": earned,
+            "earned_xp": points + bonus,
             "completed": done,
             "first_try": first_try,
         })
 
     roadmap_done = sum(1 for tid in TOPICS_BY_ID if topic_status.get(tid) == "done")
     linux_done = sum(1 for ch in LINUX_CHAPTERS if topic_status.get(f"linux:{ch.id}") == "done")
-    exam_obj_done = sum(
-        1
-        for tr in EXAM_TRACKS
-        for gi, dom in enumerate(tr.domains)
-        for ii in range(len(dom.objectives))
-        if topic_status.get(f"examobj:{tr.id}:{gi}.{ii}") == "done"
-    )
+    exam_obj_done = sum(len(exam.completed_objectives(topic_status)) for exam in EXAM_TRACKS)
     topic_points = (
         roadmap_done * ROADMAP_TOPIC_XP
         + linux_done * LINUX_CHAPTER_XP
@@ -95,7 +88,6 @@ def compute_rewards(labs: list[Lab], progress: dict[str, dict], topic_status: di
     )
     total_xp = lab_points + bonus_points + topic_points
 
-    # 2. Rank & progress to next level
     level, cur_floor, rank_title = RANKS[0]
     next_level = None
     for lvl, floor, title in RANKS:
@@ -110,52 +102,50 @@ def compute_rewards(labs: list[Lab], progress: dict[str, dict], topic_status: di
     else:
         level_pct = 100
 
-    # 3. Unlockable Badges
     stage0_labs = [l.id for l in labs if l.stage == 0]
     stage0_done = sum(1 for lid in stage0_labs if lid in completed_ids)
     free_labs = [l.id for l in labs if l.tier == "community"]
     free_done = sum(1 for lid in free_labs if lid in completed_ids)
 
     badges = [
-        Badge("first-lab", "🎯", "First Blood", "Complete your very first hands-on VM lab.", "+100 XP", len(completed_ids) >= 1, "Milestones"),
-        Badge("first-try", "⚡", "First-Try Ace", "Pass any lab on the very first Check attempt.", f"+{FIRST_TRY_BONUS} XP bonus", len(first_try_ids) >= 1, "Milestones"),
-        Badge("linux-admin", "🐧", "Linux Sysadmin", "Complete at least 2 Stage 0 Linux labs or 5 Linux Sysadmin chapters.", "Linux mastery", stage0_done >= 2 or linux_done >= 5, "Core DevOps & Linux Labs"),
+        Badge("first-lab", "🎯", "First Blood", "Pass your first VM lab.", "+100 XP", len(completed_ids) >= 1, "Milestones"),
+        Badge("first-try", "⚡", "First-Try Ace", "Pass a lab on your first check.", f"+{FIRST_TRY_BONUS} XP bonus", len(first_try_ids) >= 1, "Milestones"),
+        Badge("linux-admin", "🐧", "Linux Sysadmin", "Pass two stage 0 labs or complete five Linux administration chapters.", "Linux mastery", stage0_done >= 2 or linux_done >= 5, "Core DevOps & Linux Labs"),
         Badge("docker-tamer", "🐳", "Container Tamer", "Fix the broken Docker Compose stack.", "+100 XP", "compose-broken-app" in completed_ids, "Core DevOps & Linux Labs"),
         Badge("cicd-builder", "🚀", "CI/CD Automator", "Repair the Git-triggered CI/CD pipeline.", "+150 XP", "cicd-broken-pipeline" in completed_ids, "Core DevOps & Linux Labs"),
-        Badge("iac-architect", "🏗️", "IaC Builder", "Provision and configure with OpenTofu & Ansible.", "+150 XP", "iac-opentofu-ansible" in completed_ids, "Core DevOps & Linux Labs"),
+        Badge("iac-architect", "🏗️", "IaC Builder", "Provision a web server with OpenTofu and configure it with Ansible.", "+150 XP", "iac-opentofu-ansible" in completed_ids, "Core DevOps & Linux Labs"),
         Badge("k8s-navigator", "☸️", "K8s Navigator", "Troubleshoot and upgrade a Kubernetes Helm release.", "+150 XP", "k8s-helm-troubleshooting" in completed_ids, "Core DevOps & Linux Labs"),
         Badge("obs-pro", "📈", "Observability Pro", "Fix Prometheus scraping and alerting rules.", "+150 XP", "observability-prometheus-alerts" in completed_ids, "Core DevOps & Linux Labs"),
         Badge("sec-guardian", "🔒", "DevSecOps Guardian", "Harden a Docker container and remove hardcoded secrets.", "+150 XP", "devsecops-container-hardening" in completed_ids, "Core DevOps & Linux Labs"),
-        Badge("sre-commander", "🚨", "Incident Commander", "Resolve a live SEV-1 outage and write a postmortem.", "+250 XP", "sre-incident-response" in completed_ids, "Core DevOps & Linux Labs"),
-        Badge("capstone-grad", "🏆", "Capstone Graduate", "Deploy, monitor, and back up the Stage 10 Capstone stack.", "+250 XP", "capstone-full-stack-deploy" in completed_ids, "Milestones"),
-        Badge("rhcsa-mock", "🎩", "RHCSA Mock Passer", "Pass the hands-on RHCSA (EX200) mock exam VM.", "+150 XP", "exam-rhcsa-mock" in completed_ids, "Certification Mock Exams"),
-        Badge("rhce-mock", "⚙️", "RHCE Automation Pro", "Pass the hands-on RHCE (EX294) Ansible mock exam VM.", "+150 XP", "exam-rhce-mock" in completed_ids, "Certification Mock Exams"),
-        Badge("cka-mock", "☸️", "CKA Cluster Ace", "Pass the hands-on CKA Kubernetes mock exam VM.", "+250 XP", "exam-cka-mock" in completed_ids, "Certification Mock Exams"),
+        Badge("sre-commander", "🚨", "Incident Commander", "Restore checkout during the simulated outage and write a postmortem.", "+250 XP", "sre-incident-response" in completed_ids, "Core DevOps & Linux Labs"),
+        Badge("capstone-grad", "🏆", "Capstone Graduate", "Deploy, monitor and back up the stage 10 capstone stack.", "+250 XP", "capstone-full-stack-deploy" in completed_ids, "Milestones"),
+        Badge("rhcsa-mock", "🎩", "RHCSA practice", "Pass the RHCSA practice lab for EX200.", "+150 XP", "exam-rhcsa-mock" in completed_ids, "Certification Mock Exams"),
+        Badge("rhce-mock", "⚙️", "RHCE Automation Pro", "Pass the RHCE Ansible practice lab for EX294.", "+150 XP", "exam-rhce-mock" in completed_ids, "Certification Mock Exams"),
+        Badge("cka-mock", "☸️", "CKA Cluster Ace", "Pass the CKA practice lab on Kubernetes.", "+250 XP", "exam-cka-mock" in completed_ids, "Certification Mock Exams"),
     ]
 
-    # 4. Printable Milestone Certificates
     certificates = [
         Certificate(
             id="linux-sysadmin",
             title="Linux System Administrator Certificate",
-            subtitle="Foundations, Storage, Networking, Hardening & Troubleshooting",
-            requirement="Complete all Stage 0 Linux labs or 10+ Linux Sysadmin chapters",
+            subtitle="Linux basics, storage, networking, security and troubleshooting",
+            requirement="Pass every stage 0 lab or complete at least 10 Linux administration chapters",
             unlocked=(len(stage0_labs) > 0 and stage0_done == len(stage0_labs)) or linux_done >= 10,
             progress_text=f"{stage0_done}/{len(stage0_labs)} Linux labs · {linux_done}/{len(LINUX_CHAPTERS)} chapters",
         ),
         Certificate(
             id="community-devops",
             title="DevOps Foundations Certificate",
-            subtitle="Linux, Automation, Docker Compose & CI/CD Pipelines",
-            requirement="Complete all Community track labs (Stages 0–3)",
+            subtitle="Linux, automation, Docker Compose and CI/CD pipelines",
+            requirement="Pass every Community lab in stages 0 to 3",
             unlocked=len(free_labs) > 0 and free_done == len(free_labs),
             progress_text=f"{free_done}/{len(free_labs)} Community labs completed",
         ),
         Certificate(
             id="devops-master",
             title="Full-Stack DevOps Engineer Certificate",
-            subtitle="Complete 11-Stage Local DevOps Curriculum & Capstone",
-            requirement="Complete the Stage 10 Capstone lab and earn at least 1,000 XP",
+            subtitle="DevOps curriculum and capstone",
+            requirement="Pass the stage 10 capstone and earn at least 1,000 XP",
             unlocked="capstone-full-stack-deploy" in completed_ids and total_xp >= 1000,
             progress_text=f"{total_xp}/1000 XP · Capstone {'done' if 'capstone-full-stack-deploy' in completed_ids else 'pending'}",
         ),

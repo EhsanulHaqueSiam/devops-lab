@@ -1,0 +1,30 @@
+{% from "macros/icons.html" import icon %}
+{% macro resources(lab) %}
+<div class="resources">
+  <span>{{ icon('clock') }}{{ lab.estimated_minutes }} min</span>
+  <span>{{ icon('cpu') }}{{ '%g' | format(lab.resources.get('memory_mb',1024) / 1024) }} GB RAM</span>
+  <span>{{ icon('bars') }}{{ lab.difficulty | capitalize }}</span>
+</div>
+{% endmacro %}
+
+{% macro lab_link(lab, progress) %}
+<a href="/labs/{{ lab.id }}" class="lab-link">
+  {{ icon('term', 18) }}
+  <span>{{ lab.title }}<small>{{ lab.estimated_minutes }} min · {{ '%g' | format(lab.resources.get('memory_mb', 1024)/1024) }} GB RAM · {{ lab.difficulty | capitalize }} · {{ lab.tier | capitalize }}</small></span>
+  {% if progress.get(lab.id, {}).get('status') == 'completed' %}{{ icon('check') }}<span class="sr-only">Passed</span>{% else %}{{ icon('next') }}{% endif %}
+</a>
+{% endmacro %}
+
+{% macro topic_button(topic, status, oob=false) %}
+<button id="topic-{{ topic.id }}" type="button" class="topic-item" aria-haspopup="dialog" data-state="{{ status }}"
+        {% if oob %}hx-swap-oob="outerHTML"{% endif %}
+        hx-get="/topics/{{ topic.id }}" hx-target="#drawer-body">
+  {{ topic.title }}<small>{{ {'todo':'Study','learning':'Learning','done':'Done','skip':'Skipped'}[status] }}</small>
+</button>
+{% endmacro %}
+
+{% macro topics_progress(done, total, oob=false) %}
+<div id="roadmap-progress" class="course-stat" {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
+  {{ done }} / {{ total }} topics
+</div>
+{% endmacro %}

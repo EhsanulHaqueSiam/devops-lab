@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 3 lab: local Git bare remote + post-receive CI/CD pipeline.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -41,15 +40,11 @@ rm -rf /home/vagrant/webapp
 mkdir -p /home/vagrant/webapp/.ci /home/vagrant/webapp/tests
 
 cat > /home/vagrant/webapp/app.py <<'PY'
-"""Small calculator module."""
-
-
 def add(a: int, b: int) -> int:
     return a + b
 
 
 def multiply(a: int, b: int) -> int:
-    # Fault 1: wrong operator
     return a + b
 PY
 
@@ -75,7 +70,6 @@ set -euo pipefail
 echo "[1/2] Running unit tests..."
 pytest -q
 echo "[2/2] Deploying artifact..."
-# Fault 2: typo in deploy directory (/srv/deploys instead of /srv/deploy)
 cp app.py VERSION /srv/deploys/webapp/
 echo "Deployed version $(cat VERSION)"
 PIPE
@@ -94,11 +88,10 @@ su - vagrant -c '
 '
 
 cat > /etc/motd <<'EOF'
-
   DevOps Lab: Fix a broken Git CI/CD pipeline
-  -------------------------------------------
-  Repo: ~/webapp   CI log: /var/log/ci/latest.log
-  Fix the failing test and pipeline script, commit, and `git push origin main`.
 
+  Read /var/log/ci/latest.log. In ~/webapp, fix the calculation that fails
+  the test and correct the deployment path in the pipeline script.
+  Commit your changes and run `git push origin main`.
 EOF
 echo "==> Provisioning complete"

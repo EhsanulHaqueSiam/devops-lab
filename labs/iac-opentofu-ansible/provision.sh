@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 4 lab: OpenTofu + Ansible.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -30,13 +29,11 @@ terraform {
 
 variable "environment" {
   type    = string
-  # Fault 1: should be "production"
   default = "staging"
 }
 
 variable "app_port" {
   type    = number
-  # Fault 2: should be 8082
   default = 9999
 }
 
@@ -89,7 +86,6 @@ cat > /home/vagrant/iac/ansible/site.yml <<'YAML'
         mode: "0644"
         content: |
           server {
-              # Fault 3: listening on wrong port (8099 instead of {{ web_port }})
               listen 8099;
               root {{ web_root }};
               location / {
@@ -115,11 +111,11 @@ chown -R vagrant:vagrant /home/vagrant/iac
 
 cat > /etc/motd <<'EOF'
 
-  DevOps Lab: OpenTofu + Ansible
+  DevOps Lab: OpenTofu and Ansible
   ------------------------------
   1. Fix ~/iac/tofu/main.tf and run `tofu init && tofu apply`.
   2. Fix ~/iac/ansible/site.yml and run `ansible-playbook -i inventory.ini site.yml`.
-  3. Verify `curl http://localhost:8082/` and press Check.
+  3. Verify `curl http://localhost:8082/` and select "Check my work".
 
 EOF
 echo "==> Provisioning complete"

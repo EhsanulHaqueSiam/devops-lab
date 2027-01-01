@@ -3,8 +3,8 @@ title: Linux users, groups, ACLs, processes and swap storage
 stage: 0
 order: 3
 summary: >
-  Create a deployer user and ops group with ACL access to /srv/releases, stop a
-  runaway background process cleanly, and allocate + enable a 256 MB swap file.
+  Create the deployer account and the ops group. Grant access to /srv/releases
+  with an access control list, stop a runaway process and enable 256 MB of swap.
 difficulty: beginner
 estimated_minutes: 25
 tier: community

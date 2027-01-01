@@ -1,27 +1,35 @@
+{% from "macros/icons.html" import icon %}
 {% set s = status %}
-{% set labels = {'not_created': 'not created', 'running': 'running', 'stopped': 'stopped',
-                 'saved': 'suspended', 'aborted': 'aborted', 'unknown': 'unknown'} %}
-{% set busy_labels = {'start': 'starting', 'stop': 'stopping', 'reset': 'resetting', 'destroy': 'destroying'} %}
-<span class="ttl status-row" data-state="{{ s.state }}" data-terminal="{{ 1 if s.can.terminal else 0 }}">
-  <i class="dot {{ 'busy' if s.busy else 'ok' if s.state == 'running' else '' }}"></i>
-  {{ lab.id }} · {% if s.busy %}{{ busy_labels.get(s.job.action, 'working') }}…{% else %}{{ labels.get(s.state, s.state) }}{% endif %}
+{% set labels = {'not_created': 'VM offline', 'running': 'VM running', 'stopped': 'VM stopped',
+                 'saved': 'VM suspended', 'aborted': 'VM aborted', 'unknown': 'VM unavailable'} %}
+{% set busy_labels = {'start': 'Starting…', 'stop': 'Stopping…', 'reset': 'Resetting…', 'destroy': 'Destroying…'} %}
+<span class="status-row" role="status" data-state="{{ s.state }}" data-terminal="{{ 1 if s.can.terminal else 0 }}">
+  {% if s.busy %}{{ busy_labels.get(s.job.action, 'Working…') }}{% else %}{{ labels.get(s.state, s.state) }}{% endif %}
 </span>
-<span hx-target="#job" hx-swap="innerHTML" style="display:inline-flex;gap:6px;flex-wrap:wrap">
-  <button class="btn go" hx-post="/labs/{{ lab.id }}/actions/start" {% if not s.can.start %}disabled{% endif %}>
-    {{ 'Start lab' if s.state == 'not_created' else 'Resume lab' if s.state in ('stopped', 'saved', 'aborted') else 'Start lab' }}
-  </button>
-  <button class="btn" hx-post="/labs/{{ lab.id }}/actions/stop" {% if not s.can.stop %}disabled{% endif %}>Stop</button>
-  <button class="btn" hx-post="/labs/{{ lab.id }}/actions/reset"
-          hx-confirm="Reset the VM to its starting state? Your changes inside the VM will be lost."
-          {% if not s.can.reset %}disabled{% endif %}>Reset lab</button>
-  <button class="btn danger" hx-post="/labs/{{ lab.id }}/actions/destroy"
-          hx-confirm="Destroy this lab VM? It will be rebuilt from scratch on the next Start."
-          {% if not s.can.destroy %}disabled{% endif %}>Destroy</button>
-  <button class="btn check-btn" hx-post="/labs/{{ lab.id }}/check" hx-target="#check-result"
-          hx-indicator="#check-result" {% if not s.can.check %}disabled{% endif %}>Check my work</button>
-</span>
-{% if s.other_running %}
-<div style="flex-basis:100%;font-size:12px;color:#f2c06b">
-  Another lab VM is currently running ({{ s.other_running | join(', ') }}). Stop it first if you are low on RAM.
+<div class="vm-actions" hx-target="#job" hx-disabled-elt="#status button">
+  {% if s.can.stop %}
+    <button type="button" id="vm-stop" class="ghost" hx-post="/labs/{{ lab.id }}/actions/stop">Stop</button>
+  {% endif %}
+  {% if s.can.reset or s.can.destroy %}
+    <details class="vm-options">
+      <summary id="vm-more" aria-label="More VM actions" title="More VM actions">•••</summary>
+      <div>
+        <button type="button" id="vm-reset" hx-post="/labs/{{ lab.id }}/actions/reset"
+                hx-confirm="Reset this VM? You will lose changes inside it. Your learning progress will stay saved.">Reset lab</button>
+        <button type="button" id="vm-destroy" class="danger" hx-post="/labs/{{ lab.id }}/actions/destroy"
+                hx-confirm="Destroy this VM and its files? Starting it again will build a fresh VM.">Destroy</button>
+      </div>
+    </details>
+  {% endif %}
+  {% if s.can.start %}
+    <button type="button" id="vm-start" class="btn primary" hx-post="/labs/{{ lab.id }}/actions/start">
+      {{ icon('term', 17) }} {{ 'Resume lab' if s.state in ('stopped', 'saved', 'aborted') else 'Start lab' }}
+    </button>
+  {% elif s.can.check %}
+    <button type="button" id="vm-check" class="btn primary check-btn" hx-post="/labs/{{ lab.id }}/check" hx-target="#check-result"
+            hx-indicator="#check-result">{{ icon('check', 17) }} Check my work</button>
+  {% endif %}
 </div>
+{% if s.other_running %}
+<p class="vm-warning">Another lab VM is running ({{ s.other_running | join(', ') }}). Stop it first if RAM is low.</p>
 {% endif %}

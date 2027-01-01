@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for observability-prometheus-alerts.
 set -euo pipefail
 
 cat > /home/vagrant/obs/prometheus/prometheus.yml <<'YAML'

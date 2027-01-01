@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 10 Capstone: full stack (nginx + API + Redis + Prometheus + Git + backup).
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -27,7 +26,6 @@ rm -rf /home/vagrant/capstone
 mkdir -p /home/vagrant/capstone/api /home/vagrant/capstone/nginx /home/vagrant/capstone/prometheus
 
 cat > /home/vagrant/capstone/api/app.py <<'PY'
-"""Capstone API: JSON health/hits endpoint + Prometheus /metrics."""
 import json
 import os
 import socket
@@ -103,7 +101,6 @@ services:
   web:
     image: nginx:1.27-alpine
     ports:
-      # Fault 1: publishes 8090:8090 instead of 8090:80
       - "8090:8090"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
@@ -117,7 +114,6 @@ services:
     volumes:
       - ./api:/app:ro
     environment:
-      # Fault 2: REDIS_HOST points to localhost instead of redis
       REDIS_HOST: "localhost"
     depends_on:
       - redis
@@ -144,7 +140,6 @@ global:
 scrape_configs:
   - job_name: "capstone-api"
     static_configs:
-      # Fault 3: wrong target port (should be api:5000)
       - targets: ["api:9999"]
 YAML
 
@@ -169,12 +164,10 @@ cd /home/vagrant/capstone
 docker compose up -d || true
 
 cat > /etc/motd <<'EOF'
+  DevOps Lab: Stage 10 capstone
 
-  DevOps Lab: Stage 10 Capstone
-  -----------------------------
-  Stack lives in ~/capstone (Git repo).
-  Fix Compose, Prometheus scraping, make backup.sh executable + scheduled in cron,
-  commit your work cleanly in Git, and press Check.
-
+  In ~/capstone, fix Docker Compose and the Prometheus scrape target.
+  Make backup.sh executable, run it and schedule it with cron.
+  Commit your changes in Git and select "Check my work".
 EOF
 echo "==> Provisioning complete"

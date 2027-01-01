@@ -1,12 +1,12 @@
 # Fix a broken Git CI/CD pipeline
 
-Your team set up a Git-triggered CI/CD pipeline on `/srv/git/webapp.git`. Every push to `main` runs `.ci/pipeline.sh`, which executes `pytest` and deploys `app.py` and `VERSION` to `/srv/deploy/webapp/`. Right now, the pipeline is red.
+Every push to `main` in `/srv/git/webapp.git` triggers `.ci/pipeline.sh`. The script runs `pytest` before it copies `app.py` and `VERSION` to `/srv/deploy/webapp/`. The last run failed.
 
 ## Goal
 
 - `pytest` passes in `~/webapp`.
 - `.ci/pipeline.sh` deploys `app.py` and `VERSION` into `/srv/deploy/webapp/`.
-- Your fixes are committed and pushed to `origin main`, and the latest CI run succeeds.
+- Commit your fixes and push them to `main` on `origin`. Check that the new pipeline run succeeds.
 
 ## Steps
 
@@ -16,7 +16,7 @@ Your team set up a Git-triggered CI/CD pipeline on `/srv/git/webapp.git`. Every 
    cat /var/log/ci/latest.log
    ```
 
-2. Run tests locally and fix the failing code in `~/webapp/app.py`:
+2. Run the tests in the VM. Use the failure to find the bug in `~/webapp/app.py`:
 
    ```bash
    cd ~/webapp
@@ -32,10 +32,10 @@ Your team set up a Git-triggered CI/CD pipeline on `/srv/git/webapp.git`. Every 
    git push origin main
    ```
 
-5. Confirm `/var/log/ci/latest.log` shows `CI PASSED` and press **Check**.
+5. Confirm `/var/log/ci/latest.log` shows `CI PASSED` and press **Check my work**.
 
 ## What you'll learn
 
-- Debugging CI/CD build logs
-- Running tests locally before pushing
-- How Git hooks and automated deployment pipelines work end to end
+- Find the failed step in a CI log.
+- Run the unit tests before you push.
+- Trace a deployment from the Git hook to the files it copies.

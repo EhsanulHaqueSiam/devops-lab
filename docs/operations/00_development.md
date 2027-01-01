@@ -2,7 +2,7 @@
 
 ## First checkout
 
-You need Python 3.10+. You need VirtualBox and Vagrant only to run a lab, not to run the portal or the tests.
+Install Python 3.10 or later. You can run the portal and the tests with Python alone. To boot lab VMs, install VirtualBox and Vagrant.
 
 ```bash
 # Linux and macOS
@@ -28,17 +28,43 @@ To keep test data away from your own progress, set `DEVLAB_DATA_DIR` to another 
 .venv/bin/python -m pytest
 ```
 
-The tests use a fake runtime, so they start no VM. They also check the lab files. [CI](../../.github/workflows/ci.yml) runs the same tests and a `bash -n` syntax check on the shell scripts.
+These checks use a fake VM runtime. See [CI](../../.github/workflows/ci.yml) for the full sequence.
+
+### Lint the browser scripts and web client
+
+Use Node.js 24 and the pnpm version in [package.json](../../package.json). Run these commands in the repository root:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --dir web install --frozen-lockfile
+pnpm lint
+```
 
 ## Test a lab
 
-CI cannot boot a VM, so test lab changes by hand:
+CI uses a simulated VM. Verify lab changes on a real VM:
 
-1. Press **Start lab**, then **Check my work**. The check must fail.
+1. Select **Start lab**, then **Check my work**. Confirm the checker reports the intended faults.
 2. Run the commands from `solution/solve.sh` in the terminal.
 3. Press **Check my work** again. Every check must pass.
-4. Press **Reset lab**, then check once more. It must fail again.
+4. Select **Reset lab** and run the checks again. Confirm the original faults return.
 
 ## Front-end libraries
 
-`python scripts/vendor_assets.py` downloads htmx and xterm.js into `static/vendor/`, which git ignores. Without them, the portal loads the same versions from a CDN. Versions are pinned in `VENDOR` in [`main.py`](../../apps/controller/devlab/main.py).
+`python scripts/vendor_assets.py` downloads htmx, Motion and xterm.js into `apps/controller/devlab/static/vendor/`, which git ignores. Without them, the portal loads the same versions from a CDN. Versions are pinned in `VENDOR` in [`main.py`](../../apps/controller/devlab/main.py).
+
+### Optional lab library client
+
+For [instant filtering](../../web/src/catalog.tsx), activate the development virtual environment and follow the lint setup above.
+
+```bash
+python scripts/vendor_assets.py
+cd web
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium
+pnpm e2e
+```
+
+Leave port 18923 free for [Playwright](../../web/playwright.config.ts).

@@ -1,11 +1,11 @@
 # Linux users, groups, ACLs, processes and swap storage
 
-Practice Linux user management, ACLs, process signals, and swap storage from **roadmap.sh/linux**.
+Give the deployment account access to shared files and recover resources on the VM. These tasks follow [the Linux roadmap](https://roadmap.sh/linux).
 
 ## Goal
 
-1. Create group `ops` and user `deployer` (member of `ops`).
-2. Grant `deployer` `rwx` ACL permissions on `/srv/releases`.
+1. Create the `ops` group and the `deployer` user. Add `deployer` to `ops`.
+2. Use an access control list (ACL) to grant `deployer` `rwx` permissions on `/srv/releases`.
 3. Find and terminate the running `rogue-worker.sh` background process.
 4. Allocate, format, and enable a 256 MB swap file at `/swapfile-lab`.
 

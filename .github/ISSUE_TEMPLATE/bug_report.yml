@@ -16,7 +16,7 @@ body:
     attributes:
       label: Area
       options:
-        - A lab (guide, VM or checker)
+        - Lab guide, VM or checker
         - Portal
         - Terminal, VS Code or tools
         - Installer or run scripts
@@ -29,7 +29,7 @@ body:
     id: lab
     attributes:
       label: Lab ID
-      description: Leave empty if the bug is not in a lab.
+      description: Leave this blank for bugs outside a lab.
       placeholder: linux-service-rescue
 
   - type: textarea
@@ -37,9 +37,9 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Start the lab ...
-        2. Run ...
-        3. Press Check my work
+        1. Open the lab and select Start lab.
+        2. List the commands you ran.
+        3. Select Check my work.
     validations:
       required: true
 
@@ -60,8 +60,8 @@ body:
   - type: textarea
     id: environment
     attributes:
-      label: Pre-flight output
-      description: Paste the output of `./scripts/run.sh preflight`, or copy the Pre-flight page. Add the commit you are on.
+      label: System check results
+      description: Paste the output of `./scripts/run.sh preflight` or copy the results from System check. Include the commit ID.
       render: text
     validations:
       required: true
@@ -70,5 +70,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Paste the relevant part of the lab's Logs tab. Remove secrets.
+      description: Paste the relevant lines from VM logs. Remove secrets first.
       render: text

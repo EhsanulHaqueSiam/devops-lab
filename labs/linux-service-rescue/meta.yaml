@@ -3,9 +3,8 @@ title: Rescue a broken Linux service and Git repo
 stage: 0
 order: 1
 summary: >
-  A small internal web service won't start after a server handover, its firewall
-  blocks traffic, and the config repo has an uncommitted fix on the wrong branch.
-  Diagnose and repair all three.
+  The status page won't start, the firewall blocks port 8081 and the production
+  fix is on another Git branch. Restore the service and merge the fix into main.
 difficulty: beginner
 estimated_minutes: 25
 tier: community

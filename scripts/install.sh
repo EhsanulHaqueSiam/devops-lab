@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# DevOps Learning Lab — Linux & macOS One-Step Installer
-# Usage:
-#   ./scripts/install.sh              # Full setup (venv + offline assets + base box + preflight)
-#   ./scripts/install.sh --skip-box   # Skip downloading the ~1 GB Vagrant base box for now
-#   ./scripts/install.sh --dev        # Also install pytest & dev dependencies
-#   ./scripts/install.sh --start      # Launch the portal automatically when finished
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,12 +27,12 @@ done
 
 echo ""
 echo "========================================"
-echo "  DevOps Learning Lab — Installer"
+echo "  DevOps Lab installer"
 echo "========================================"
 echo ""
 
 echo "[1/5] Checking prerequisites..."
-if ! command -v python3 >/dev/null 2>&1; then
+if ! python3 -c "import sys; sys.exit(sys.version_info < (3, 10))" 2>/dev/null; then
   echo "ERROR: python3 (3.10+) not found. Install Python 3 and retry." >&2
   exit 1
 fi
@@ -71,7 +65,7 @@ echo "  Installing $REQ_FILE ..."
 echo "  OK  Python dependencies installed"
 
 echo ""
-echo "[3/5] Downloading front-end assets for offline use (htmx + xterm.js)..."
+echo "[3/5] Downloading front-end assets for offline use (htmx, Motion and xterm.js)..."
 if "$PYTHON" "$ROOT/scripts/vendor_assets.py"; then
   echo "  OK  Offline assets saved"
 else
@@ -81,11 +75,13 @@ fi
 echo ""
 if [ "$SKIP_BOX" -eq 1 ]; then
   echo "[4/5] Skipping Vagrant base box download (--skip-box)."
+elif [[ "$(uname -m)" == arm64 || "$(uname -m)" == aarch64 ]]; then
+  echo "[4/5] Skipping x86_64 VM download on ARM. Guides and checklists are available."
 elif [ "$HAS_VAGRANT" -eq 0 ]; then
   echo "[4/5] Skipping base box download (Vagrant is not installed yet)."
 else
   echo "[4/5] Checking Vagrant base box ($BASE_BOX)..."
-  if vagrant box list 2>/dev/null | grep -q "$BASE_BOX"; then
+  if vagrant box list 2>/dev/null | grep -Eq '^bento/ubuntu-22[.]04[[:space:]]+[(]virtualbox[,)]'; then
     echo "  OK  $BASE_BOX is already downloaded"
   else
     echo "  Downloading $BASE_BOX (~1 GB, one-time download)..."
@@ -95,7 +91,7 @@ else
 fi
 
 echo ""
-echo "[5/5] Running host pre-flight check..."
+echo "[5/5] Checking system requirements..."
 set +e
 PYTHONPATH="$ROOT/apps/controller" "$PYTHON" -m devlab preflight
 PF_EXIT=$?
@@ -106,7 +102,7 @@ echo "========================================"
 if [ "$PF_EXIT" -eq 0 ]; then
   echo "  Installation complete!"
 else
-  echo "  Installation finished with pre-flight warnings/failures above."
+  echo "  Installation finished. Review the system check results above."
 fi
 echo "  Start the portal anytime with:"
 echo "    ./scripts/run.sh --open"

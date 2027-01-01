@@ -1,80 +1,65 @@
 {% extends "base.html" %}
-{% block title %}Linux System Administrator Roadmap · DevOps Lab{% endblock %}
-{% block main_class %}road-layout{% endblock %}
+{% from "macros/icons.html" import icon %}
+{% block title %}Linux administration roadmap · DevOps Lab{% endblock %}
 {% block content %}
-<nav class="rail" aria-label="Learning tracks">
-  <h2>Roadmaps</h2>
-  <ol>
-    <li>
-      <a href="/roadmaps/linux" class="on" aria-current="page">
-        <span class="no">L</span>
-        <span>Linux System Administrator</span>
-        <span class="st">13</span>
-      </a>
-    </li>
-    <li>
-      <a href="/">
-        <span class="no">D</span>
-        <span>DevOps Roadmap</span>
-        <span class="st">11</span>
-      </a>
-    </li>
-    <li>
-      <span class="rail-disabled">
-        <span class="no">+</span>
-        <span>Coming soon</span>
-        <span class="st">Soon</span>
-      </span>
-    </li>
-  </ol>
-  <p class="note">3-Phase, 13-Stage <strong>Linux System Administrator</strong> path. Click any stage to open its guide, command reference, and live Ubuntu VM.</p>
-</nav>
-
-<section class="road">
-  <div class="rh">
-    <h1>Linux System Administrator roadmap</h1>
-    <p>Master Linux administration in 3 phases and 13 stages — from CLI basics and permissions to networking, hardening, automation, and incident recovery.</p>
-    <div class="lg">
-      <span class="sw"></span>Not started
-      <span class="sw learn"></span>Learning
-      <span class="sw done"></span>Done
+{% set next = namespace(active=none, todo=none) %}
+{% for chapter in chapters %}
+  {% if not next.active and statuses[chapter.id] == 'learning' %}{% set next.active = chapter %}{% endif %}
+  {% if not next.todo and statuses[chapter.id] == 'todo' %}{% set next.todo = chapter %}{% endif %}
+{% endfor %}
+{% set next_chapter = next.active or next.todo %}
+<div class="container study">
+  <div class="study-heading">
+    <div>
+      <h1>Linux administration</h1>
+      <p>Practice shell commands, manage services and troubleshoot a Linux server.</p>
     </div>
-    <div class="rm-stats">
-      <strong>{{ done_count }} / {{ total_chapters }}</strong> stages done ·
-      <a href="/linux">Open Linux Learn &amp; Command Reference →</a>
-    </div>
+    {% if next_chapter %}
+    <a class="btn primary" href="/linux/{{ next_chapter.id }}">
+      {{ 'Continue' if next.active else 'Start' }} chapter {{ next_chapter.num }}
+      {{ icon('next') }}
+    </a>
+    {% endif %}
   </div>
 
-  <div class="map">
-    {% for phase_num, phase_title in phases %}
-    <div class="phase-pill">{{ phase_title }}</div>
-    <i class="link"></i>
-    {% for c in chapters if c.phase == phase_num %}
-    {% set st = statuses[c.id] %}
-    {% set mid = (c.topics | length + 1) // 2 %}
-    <div class="row">
-      <div class="subs l">
-        {% for t in c.topics[:mid] %}
-        <a class="nd sn {{ st }}" href="/linux/{{ c.id }}">{{ t }}</a>
-        {% endfor %}
-      </div>
-
-      <a class="nd mn {{ st }}" href="/linux/{{ c.id }}">
-        {{ c.num }}. {{ c.title }}
-        <span class="mn-lab">{{ c.summary[:72] }}{% if c.summary | length > 72 %}…{% endif %}</span>
-        <span class="mn-meta">VM: {{ c.lab_id }}</span>
-      </a>
-
-      <div class="subs r">
-        {% for t in c.topics[mid:] %}
-        <a class="nd sn {{ st }}" href="/linux/{{ c.id }}">{{ t }}</a>
-        {% endfor %}
-      </div>
+  <div class="study-columns">
+    <div>
+      {% for phase_num, phase_title in phases %}
+      <section class="study-section" id="phase-{{ phase_num }}">
+        <h2>{{ phase_title }}</h2>
+        <ol class="study-list">
+          {% for chapter in chapters if chapter.phase == phase_num %}
+          {% set state = statuses[chapter.id] %}
+          <li>
+            <a href="/linux/{{ chapter.id }}" class="chapter-row">
+              <span class="chapter-step {{ state }}">{{ icon('check', 15) if state == 'done' else '%02d' | format(chapter.num) }}</span>
+              <div>
+                <strong>{{ chapter.title }}</strong>
+                <p>{{ chapter.summary }}</p>
+                <p class="chapter-topics">{{ chapter.topics | join(' · ') }}</p>
+                <small>{{ chapter.lab_id }}</small>
+              </div>
+              {% if state != 'todo' %}
+              <span class="chapter-state">{{ {'done': 'Done', 'learning': 'Learning', 'skip': 'Skipped'}[state] }}</span>
+              {% endif %}
+              {{ icon('chev', 16) }}
+            </a>
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% endfor %}
     </div>
-    {% if not loop.last %}<i class="link"></i>{% endif %}
-    {% endfor %}
-    {% if not loop.last %}<i class="link"></i>{% endif %}
-    {% endfor %}
+    <aside class="study-side">
+      <h2>Your progress</h2>
+      <p>{{ done_count }} of {{ total_chapters }} chapters complete</p>
+      <progress value="{{ done_count }}" max="{{ total_chapters }}" aria-label="Chapters complete"></progress>
+      <nav aria-label="Linux resources">
+        <a class="study-resource" href="/linux#commands">{{ icon('book') }} Command reference {{ icon('up', 16) }}</a>
+        <a class="study-resource" href="/">{{ icon('map') }} DevOps roadmap {{ icon('up', 16) }}</a>
+        <a class="study-resource" href="/certifications/rhcsa">{{ icon('cert') }} RHCSA practice {{ icon('up', 16) }}</a>
+      </nav>
+    </aside>
   </div>
-</section>
+</div>
 {% endblock %}

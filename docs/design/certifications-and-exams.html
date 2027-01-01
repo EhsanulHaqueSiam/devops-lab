@@ -306,7 +306,7 @@ function select(i){
 function boot(){
  if(vm==="on"){vm="off";$("#out").innerHTML="";say("==> default: Halting the VM…","d");ctl();note("Lab stopped. Your progress is saved.");return}
  vm="boot";busy=true;ctl();$("#out").innerHTML="";
- const steps=["Bringing machine ‘default’ up with ‘virtualbox’ provider…","==> default: Importing base box ‘devops-lab/ubuntu-24.04’…","==> default: Booting VM…","==> default: Machine booted and ready!","Connected as learner. Type commands below."];
+ const steps=["Bringing machine 'default' up with 'virtualbox' provider…","==> default: Importing base box 'devops-lab/ubuntu-24.04'…","==> default: Booting VM…","==> default: Machine booted and ready!","Connected as learner. Type commands below."];
  steps.forEach((s,i)=>setTimeout(()=>{say(s,i===4?"g":"d");if(i===4){vm="on";busy=false;ctl();note("Work through the tasks, then select Check my work.");$("#in").focus()}},i*420));
 }
 function run(cmd){
@@ -331,7 +331,7 @@ function check(){
 $("#stages").addEventListener("click",e=>{const b=e.target.closest("button");if(b)select(+b.dataset.i)});
 $("#start").onclick=boot;
 $("#check").onclick=check;
-$("#reset").onclick=()=>{const s=STAGES[cur].lab;done[s]=[];save();rail();guide();$("#out").innerHTML="";say("Restored snapshot ‘start-state’.","d");note(vm==="on"?"Lab reset. Start again from the first task.":"Lab reset. Select Start lab to begin.")};
+$("#reset").onclick=()=>{const s=STAGES[cur].lab;done[s]=[];save();rail();guide();$("#out").innerHTML="";say("Restored snapshot 'start-state'.","d");note(vm==="on"?"Lab reset. Start again from the first task.":"Lab reset. Select Start lab to begin.")};
 $("#in").addEventListener("keydown",e=>{
  const i=$("#in");
  if(e.key==="Enter"){const v=i.value;i.value="";if(v.trim()){hist.push(v);hi=hist.length}run(v)}
@@ -353,7 +353,7 @@ function road(){
 }
 function openD(k){
  dk=k;const p=String(k).split('.'),i=+p[0],s=STAGES[i],sub=p.length>1,cu=stt(k);
- $('#dr').innerHTML=`<button type='button' class='x'>Close</button><h2>${sub?SUB[i][p[1]]:s.n}</h2><p class='meta'>${sub?'Part of stage '+i+': '+s.n:'Stage '+i+' of '+(STAGES.length-1)}</p><p>${sub?'Practice this in the hands-on lab for this stage, then mark it when you can do it without the guide.':'You will practice: '+SUB[i].join(', ')+'.'}</p><div class='sb'>${[['learn','Learning'],['done','Done'],['skip','Skip'],['','Clear']].map(a=>`<button type='button' data-s='${a[0]}' class='${a[0]===cu?'on':''}'>${a[1]}</button>`).join('')}</div>${s.pro?'<p class=dpro>This stage’s labs are included in Pro.</p>':''}${!sub&&s.lab?`<button type='button' class='open' data-l='${i}'>Open this lab</button>`:''}`;
+ $('#dr').innerHTML=`<button type='button' class='x'>Close</button><h2>${sub?SUB[i][p[1]]:s.n}</h2><p class='meta'>${sub?'Part of stage '+i+': '+s.n:'Stage '+i+' of '+(STAGES.length-1)}</p><p>${sub?'Practice this in the hands-on lab for this stage, then mark it when you can do it without the guide.':'You will practice: '+SUB[i].join(', ')+'.'}</p><div class='sb'>${[['learn','Learning'],['done','Done'],['skip','Skip'],['','Clear']].map(a=>`<button type='button' data-s='${a[0]}' class='${a[0]===cu?'on':''}'>${a[1]}</button>`).join('')}</div>${s.pro?'<p class=dpro>Pro includes the labs in this stage.</p>':''}${!sub&&s.lab?`<button type='button' class='open' data-l='${i}'>Open this lab</button>`:''}`;
  $('#dr').hidden=false;
 }
 function view(v){
@@ -440,7 +440,7 @@ cka:{n:'CKA',t:'Certified Kubernetes Administrator',f:[['Provider','CNCF and The
 let ec='rhcsa',es={};try{es=JSON.parse(localStorage.getItem('dl:ex')||'{}')}catch(e){}
 function exam(){
  const c=EX[ec],all=c.d.flatMap((d,i)=>d[2].map((t,j)=>ec+'.'+i+'.'+j)),n=all.filter(k=>es[k]).length,st=$('#vexam').scrollTop;
- $('#vexam').innerHTML=`<div class='eh'><h1>Exams and certifications</h1><p>Learning and practice roadmaps for RHCSA, RHCE and CKA. A suggested order is RHCSA, then RHCE. CKA stands on its own and builds on solid Linux skills.</p></div><div class='ec'><div class='ct'>${Object.keys(EX).map(k=>`<button type='button' data-c='${k}' class='${k===ec?'on':''}'>${EX[k].n}</button>`).join('')}</div><h2 style='margin-top:0'>${c.t}</h2><div class='fx'>${c.f.map(a=>`<div><b>${a[0]}</b>${a[1]}</div>`).join('')}</div><div class='nt'>${c.note}</div><h2>Objectives and practice checklist</h2><div class='pg'><span>${n} of ${all.length} topics practiced</span><div class='bar'><i style='width:${n/all.length*100}%'></i></div></div><div class='dm'>${c.d.map((d,i)=>`<div class='dc2'><h3>${d[0]}<em>${d[1]}</em></h3>${d[2].map((t,j)=>{const k=ec+'.'+i+'.'+j;return `<label class='${es[k]?'ok':''}'><input type='checkbox' data-k='${k}' ${es[k]?'checked':''}><span>${t}</span></label>`}).join('')}</div>`).join('')}</div><h2>Practice lab</h2><p>${c.lab} Practice labs for these exams are planned for this platform.</p><h2>Study plan</h2><ol class='pl2'>${c.p.map(a=>`<li><b>${a[0]}</b>${a[1]}</li>`).join('')}</ol><div class='nt'>This is a study map, not the official syllabus. Check the current objectives on the provider’s exam page before you book.</div></div>`;
+ $('#vexam').innerHTML=`<div class='eh'><h1>Exams and certifications</h1><p>Learning and practice roadmaps for RHCSA, RHCE and CKA. A suggested order is RHCSA, then RHCE. CKA stands on its own and builds on solid Linux skills.</p></div><div class='ec'><div class='ct'>${Object.keys(EX).map(k=>`<button type='button' data-c='${k}' class='${k===ec?'on':''}'>${EX[k].n}</button>`).join('')}</div><h2 style='margin-top:0'>${c.t}</h2><div class='fx'>${c.f.map(a=>`<div><b>${a[0]}</b>${a[1]}</div>`).join('')}</div><div class='nt'>${c.note}</div><h2>Objectives and practice checklist</h2><div class='pg'><span>${n} of ${all.length} topics practiced</span><div class='bar'><i style='width:${n/all.length*100}%'></i></div></div><div class='dm'>${c.d.map((d,i)=>`<div class='dc2'><h3>${d[0]}<em>${d[1]}</em></h3>${d[2].map((t,j)=>{const k=ec+'.'+i+'.'+j;return `<label class='${es[k]?'ok':''}'><input type='checkbox' data-k='${k}' ${es[k]?'checked':''}><span>${t}</span></label>`}).join('')}</div>`).join('')}</div><h2>Practice lab</h2><p>${c.lab} Practice labs for these exams are planned for this platform.</p><h2>Study plan</h2><ol class='pl2'>${c.p.map(a=>`<li><b>${a[0]}</b>${a[1]}</li>`).join('')}</ol><div class='nt'>This is a study map, not the official syllabus. Check the current objectives on the exam provider website before you book.</div></div>`;
  $('#vexam').scrollTop=st;
 }
 $('#vexam').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){ec=b.dataset.c;exam()}});

@@ -28,7 +28,6 @@ def test_template_is_a_valid_lab_apart_from_its_id(tmp_path: Path):
 def test_by_stage_covers_all_stages():
     grouped = LabCatalog(REPO_ROOT / "labs").by_stage()
     assert sorted(grouped) == list(range(11))
-    # Every stage 0-10 has at least one playable lab
     for stage in range(11):
         assert grouped[stage], f"stage {stage} has no labs"
     assert [lab.id for lab in grouped[2]] == [LAB_ID]

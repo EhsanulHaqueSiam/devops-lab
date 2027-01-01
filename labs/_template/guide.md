@@ -1,17 +1,17 @@
 # Lab title
 
-One paragraph: the scenario and why it matters.
+Describe the symptom and who it affects.
 
 ## Goal
 
-What "done" looks like, ideally as a command and its expected output.
+Give a command the learner can run and the output to expect.
 
 ## Steps
 
-1. ...
-2. ...
-3. Press **Check**.
+1. Show where to look for the cause.
+2. Explain how to verify the fix.
+3. Press **Check my work**.
 
 ## What you'll learn
 
-- ...
+Name the skill the learner will use again.

@@ -1,241 +1,92 @@
-{% extends "base.html" %}
-{% block title %}{{ chapter.title }} · Linux System Administrator · DevOps Lab{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ asset('xterm_css') }}">{% endblock %}
-{% block main_class %}body{% endblock %}
-{% block content %}
-<nav class="rail" aria-label="Linux roadmap chapters">
-  <div style="margin:0 8px 10px"><a class="small" href="/roadmaps/linux">← Linux Sysadmin Roadmap</a></div>
-  <h2>Linux Sysadmin ({{ done_count }}/{{ total_chapters }})</h2>
-  <div class="bar" style="width:calc(100% - 16px);margin:0 8px 12px">
-    <i style="width: {{ (100 * done_count / total_chapters) | round | int if total_chapters else 0 }}%"></i>
-  </div>
+{% extends "workbench.html" %}
+{% set workspace_title = chapter.title %}
+{% set index_label = 'Linux administration (' ~ done_count ~ '/' ~ total_chapters ~ ')' %}
+{% set guide_key = 'lab-tasks' %}
+
+{% block lesson_index %}
+  <a href="/roadmaps/linux">Linux roadmap {{ icon('next', 15) }}</a>
   {% for phase_num, phase_title in phases %}
-  <div class="rail-phase">{{ phase_title }}</div>
-  <ol>
+    <h3>{{ phase_title }}</h3>
     {% for c in chapters if c.phase == phase_num %}
-    {% set st = statuses[c.id] %}
-    <li>
-      <a href="/linux/{{ c.id }}" class="{{ 'on' if c.id == chapter.id else '' }}" {% if c.id == chapter.id %}aria-current="page"{% endif %}>
-        <span class="no">{{ c.num }}</span>
-        <span>{{ c.title }}</span>
-        {% if st == 'done' %}
-        <span class="st ok">Done</span>
-        {% elif st == 'learning' %}
-        <span class="st" style="color:var(--warn)">…</span>
-        {% endif %}
-      </a>
-    </li>
+    <a href="/linux/{{ c.id }}" {% if c.id == chapter.id %}aria-current="page"{% endif %}>
+      {{ c.num }}. {{ c.title }}
+      {% if statuses[c.id] in ('learning', 'done') %}<small>{{ statuses[c.id] | capitalize }}</small>{% endif %}
+    </a>
     {% endfor %}
-  </ol>
   {% endfor %}
-  <p class="note">3-Phase, 13-Stage <strong>Linux System Administrator</strong> roadmap — read the guide and practice live in the VM on the right.</p>
-</nav>
+{% endblock %}
 
-<section class="guide" aria-live="polite">
-  <div class="gt" role="tablist">
-    <button type="button" role="tab" class="pane-tab on" data-tab="learn">Learn Guide</button>
-    <button type="button" role="tab" class="pane-tab" data-tab="commands">Commands ({{ linux_commands | length }})</button>
-    <button type="button" role="tab" class="pane-tab" data-tab="lab-tasks">Lab Tasks</button>
-    <button type="button" role="tab" class="pane-tab" data-tab="checks">
-      Checks
-      <span id="checks-tab-badge" class="tab-count">{% if progress.last_result and progress.last_result.checks %}{{ progress.last_result.checks | selectattr('passed') | list | length }}/{{ progress.last_result.checks | length }}{% endif %}</span>
-    </button>
-    {% if lab.hints %}
-    <button type="button" role="tab" class="pane-tab" data-tab="hints">Hints ({{ lab.hints | length }})</button>
-    {% endif %}
-    <button type="button" role="tab" class="pane-tab" data-tab="tools"
-            hx-get="/labs/{{ lab.id }}/tools" hx-target="#tools-panel" hx-swap="innerHTML">Tools</button>
-    <button type="button" role="tab" class="pane-tab" data-tab="logs">Logs</button>
-  </div>
+{% block lesson_tabs %}
+  {{ tab('learn', 'Learn', first=true) }}
+  {{ tab('commands', 'Commands') }}
+  {{ tab('lab-tasks', 'Lab') }}
+{% endblock %}
 
-  <div class="tab-panel active" data-panel="learn">
-    <h1>{{ chapter.num }}. {{ chapter.title }}</h1>
-    <p class="meta">{{ chapter.phase_name }} · Stage {{ chapter.num }} of {{ total_chapters }} · Practice VM: <code>{{ lab.id }}</code></p>
-    <p style="max-width:64ch;margin:0 0 12px">{{ chapter.summary }}</p>
-
-    <div class="sb" style="margin:0 0 14px">
-      <form method="post" action="/linux/{{ chapter.id }}/status/learning" style="display:inline">
-        <button type="submit" class="{{ 'on' if status == 'learning' else '' }}">Learning</button>
-      </form>
-      <form method="post" action="/linux/{{ chapter.id }}/status/done" style="display:inline">
-        <button type="submit" class="{{ 'on' if status == 'done' else '' }}">✓ Mark Done</button>
-      </form>
-      <form method="post" action="/linux/{{ chapter.id }}/status/todo" style="display:inline">
-        <button type="submit" class="{{ 'on' if status == 'todo' else '' }}">Clear</button>
-      </form>
-    </div>
-
-    <div class="skill-tags" style="margin-bottom:18px">
-      {% for t in chapter.topics %}<code>{{ t }}</code>{% endfor %}
-    </div>
-
-    <h2>Core concepts</h2>
-    {% for heading, text in chapter.concepts %}
-    <div class="tt">
-      <h3>{{ heading }}</h3>
-      <p>{{ inline_md(text) | safe if inline_md is defined else text }}</p>
-    </div>
+{% block lesson_panels %}
+<div role="tabpanel" id="learn-pane" aria-labelledby="tab-learn" tabindex="0">
+  <p class="muted small">Chapter {{ chapter.num }} of {{ total_chapters }} · {{ chapter.phase_name }}</p>
+  <p>{{ chapter.summary }}</p>
+  <form id="chapter-progress" class="chapter-progress" method="post" action="/linux/{{ chapter.id }}/status/done"
+        hx-target="#chapter-progress" hx-select="#chapter-progress" hx-swap="outerHTML"
+        hx-select-oob="#nav-xp,#open-index,#workspace-index" hx-disabled-elt="#chapter-progress button">
+    {% for key, label in [('learning', 'Learning'), ('done', 'Mark done'), ('todo', 'Clear')] %}
+    <button type="submit" class="ghost" formaction="/linux/{{ chapter.id }}/status/{{ key }}"
+            hx-post="/linux/{{ chapter.id }}/status/{{ key }}"
+            aria-pressed="{{ 'true' if status == key else 'false' }}">{{ label }}</button>
     {% endfor %}
-
-    <h2>Essential commands</h2>
-    <dl class="dc">
-      {% for item in chapter.commands %}
-      <dt><code>{{ item.cmd }}</code></dt>
-      <dd>{{ item.desc }}</dd>
-      {% endfor %}
-    </dl>
-
-    {% if chapter.examples %}
-    <h2>Try in the live VM terminal</h2>
-    <div class="markdown" id="lab-guide">
-      {% for ex in chapter.examples %}
-      <pre><code class="language-bash">{{ ex }}</code></pre>
-      {% endfor %}
-    </div>
-    {% endif %}
-
-    <div class="guide-nav">
-      {% if prev_chapter %}<a class="ghost" href="/linux/{{ prev_chapter.id }}">← {{ prev_chapter.num }}. {{ prev_chapter.title }}</a>{% endif %}
-      {% if next_chapter %}<a class="ghost" href="/linux/{{ next_chapter.id }}" style="margin-left:auto">{{ next_chapter.num }}. {{ next_chapter.title }} →</a>{% endif %}
-    </div>
-  </div>
-
-  <div class="tab-panel" data-panel="commands">
-    <h1>Linux Command Reference</h1>
-    <p class="meta">{{ linux_commands | length }} essential commands across {{ cmd_categories | length }} categories — search any command or flag, and click <strong>▶ Run</strong> to try it in the live VM.</p>
-
-    <div class="cmd-controls">
-      <input type="search" id="cmd-search" class="cmd-search" placeholder="Search commands, flags, or topics (e.g. chmod, -tulpn, grep, swap)…" aria-label="Search Linux commands">
-      <div class="cmd-cats" id="cmd-cats">
-        <button type="button" class="cmd-cat on" data-cat="all">All</button>
-        {% for cat in cmd_categories %}
-        <button type="button" class="cmd-cat" data-cat="{{ cat }}">{{ cat }}</button>
-        {% endfor %}
-      </div>
-      <div class="small muted" id="cmd-count">Showing {{ linux_commands | length }} of {{ linux_commands | length }} commands</div>
-    </div>
-
-    <div class="cmd-list" id="cmd-list">
-      {% for c in linux_commands %}
-      <details class="cmd-card" data-cat="{{ c.category }}" data-search="{{ (c.name ~ ' ' ~ c.category ~ ' ' ~ c.summary ~ ' ' ~ c.syntax ~ ' ' ~ (c.flags | map('join', ' ') | join(' '))) | lower }}">
-        <summary class="cmd-head">
-          <code class="cmd-name">{{ c.name }}</code>
-          <span class="cmd-summary">{{ c.summary }}</span>
-          <span class="cmd-badge">{{ c.category }}</span>
-        </summary>
-        <div class="cmd-body">
-          <div class="cmd-row"><strong>Syntax:</strong> <code>{{ c.syntax }}</code></div>
-          {% if c.flags %}
-          <table class="cmd-flags">
-            <thead><tr><th>Flag / Option</th><th>What it does</th></tr></thead>
-            <tbody>
-              {% for fl, desc in c.flags %}
-              <tr><td><code>{{ fl }}</code></td><td>{{ desc }}</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-          {% endif %}
-          <div class="markdown">
-            <pre><code class="language-bash">{{ c.example }}</code></pre>
-          </div>
-        </div>
-      </details>
-      {% endfor %}
-    </div>
-  </div>
-
-  <div class="tab-panel" data-panel="lab-tasks">
-    <h1>{{ lab.title }}</h1>
-    <p class="meta">Stage {{ lab.stage }} · 1 VM · {{ (lab.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ lab.estimated_minutes }} min</p>
-    <div class="markdown" id="lab-tasks-guide">{{ lab_guide | safe }}</div>
-  </div>
-
-  <div class="tab-panel" data-panel="checks">
-    <h1>Lab Checks ({{ lab.id }})</h1>
-    <p class="meta">Press <strong>Check my work</strong> in the terminal bar to validate your work inside the VM.</p>
-    <div id="check-result" aria-live="polite">
-      {% if progress.last_result %}
-        {% set result = progress.last_result %}
-        {% include "partials/check.html" %}
-      {% else %}
-        <p class="muted">No checks run yet. Start the VM on the right, complete the Lab Tasks, and press <strong>Check my work</strong>.</p>
-      {% endif %}
-    </div>
-  </div>
-
-  {% if lab.hints %}
-  <div class="tab-panel" data-panel="hints">
-    <h1>Hints</h1>
-    <p class="meta">Reveal one hint at a time for <code>{{ lab.id }}</code>.</p>
-    <ol class="hint-list" id="hint-list">
-      {% for h in lab.hints %}
-      <li class="hint-card" data-hint-idx="{{ loop.index0 }}" {% if loop.index0 > 0 %}hidden{% endif %}>
-        <span class="hint-num">Hint {{ loop.index }}</span>
-        <p>{{ h }}</p>
-      </li>
-      {% endfor %}
-    </ol>
-    {% if lab.hints | length > 1 %}
-    <button type="button" class="ghost" id="reveal-hint">Reveal next hint</button>
-    {% endif %}
+  </form>
+  <ul class="topic-list">
+    {% for topic in chapter.topics %}<li>{{ topic }}</li>{% endfor %}
+  </ul>
+  <h2>Core concepts</h2>
+  {% for heading, text in chapter.concepts %}
+    <h3>{{ heading }}</h3>
+    <p>{{ inline_md(text) | safe }}</p>
+  {% endfor %}
+  <h2>Essential commands</h2>
+  <dl class="essential-commands">
+    {% for item in chapter.commands %}
+    <dt><code>{{ item.cmd }}</code></dt>
+    <dd>{{ item.desc }}</dd>
+    {% endfor %}
+  </dl>
+  {% if chapter.examples %}
+  <h2>Try in the terminal</h2>
+  <div class="markdown">
+    {% for example in chapter.examples %}<pre><code class="language-bash">{{ example }}</code></pre>{% endfor %}
   </div>
   {% endif %}
-
-  <div class="tab-panel" data-panel="tools">
-    <h1>DevOps &amp; Monitoring Tools</h1>
-    <p class="meta">Install Docker, OpenTofu, Ansible, Helm, Trivy, Gitea, Prometheus, Grafana, cAdvisor, or Node Exporter inside <code>{{ lab.id }}</code>.</p>
-    <div id="tools-panel"></div>
+  <nav class="lesson-nav" aria-label="Chapter navigation">
+    {% if prev_chapter %}<a href="/linux/{{ prev_chapter.id }}" title="{{ prev_chapter.title }}">Previous chapter</a>{% endif %}
+    {% if next_chapter %}<a href="/linux/{{ next_chapter.id }}" title="{{ next_chapter.title }}">Next chapter {{ icon('next', 16) }}</a>{% endif %}
+  </nav>
+</div>
+<div role="tabpanel" id="commands-pane" aria-labelledby="tab-commands" tabindex="0" hidden>
+  <h2>Linux command reference</h2>
+  <div class="cmd-controls">
+    <input type="search" id="cmd-search" placeholder="Search commands or flags…" aria-label="Search Linux commands" autocomplete="off" spellcheck="false">
+    <select id="cmd-category" aria-label="Command category">
+      <option value="">All categories</option>
+      {% for cat in cmd_categories %}<option>{{ cat }}</option>{% endfor %}
+    </select>
   </div>
-
-  <div class="tab-panel" data-panel="logs">
-    <h1>VM operation logs</h1>
-    <p class="meta">Live output from Vagrant for <code>{{ lab.id }}</code>.</p>
-    <div id="job" hx-get="/labs/{{ lab.id }}/job" hx-trigger="load" hx-swap="innerHTML"></div>
+  <p class="muted small" id="cmd-count" role="status">{{ linux_commands | length }} commands</p>
+  <div id="cmd-list">
+    {% for c in linux_commands %}
+    <details data-cat="{{ c.category }}">
+      <summary><code>{{ c.name }}</code> {{ c.summary }}</summary>
+      <p>Syntax <code>{{ c.syntax }}</code></p>
+      {% if c.flags %}
+      <dl class="essential-commands">
+        {% for flag, description in c.flags %}
+        <dt><code>{{ flag }}</code></dt>
+        <dd>{{ description }}</dd>
+        {% endfor %}
+      </dl>
+      {% endif %}
+      <div class="markdown"><pre><code class="language-bash">{{ c.example }}</code></pre></div>
+    </details>
+    {% endfor %}
   </div>
-</section>
-
-<section class="tw workbench" data-lab="{{ lab.id }}" aria-label="Linux lab terminal and VS Code">
-  <div id="status" class="th"
-       hx-get="/labs/{{ lab.id }}/status"
-       hx-trigger="load, lab-status-changed from:body, every 15s"
-       hx-swap="innerHTML">
-    <span class="ttl">Checking VM state…</span>
-  </div>
-
-  <div class="tw-tabs" role="tablist">
-    <button type="button" role="tab" class="tw-tab on" data-right-tab="terminal">&gt;_ Terminal</button>
-    <button type="button" role="tab" class="tw-tab" data-right-tab="vscode"
-            hx-get="/labs/{{ lab.id }}/vscode" hx-target="#vscode-pane" hx-swap="innerHTML">&lt;/&gt; VS Code</button>
-    <button type="button" role="tab" class="tw-tab" data-right-tab="browser"
-            hx-get="/labs/{{ lab.id }}/browser" hx-target="#browser-pane" hx-swap="innerHTML">🌐 Browser</button>
-    <button type="button" class="tw-tab tw-fs" id="tw-fullscreen" title="Expand Terminal / VS Code / Browser to full screen">⛶ Fullscreen</button>
-  </div>
-
-  <div class="term-host" id="terminal-pane">
-    <div id="terminal"></div>
-  </div>
-
-  <div class="vscode-host" id="vscode-pane" hidden></div>
-  <div class="vscode-host" id="browser-pane" hidden></div>
-
-  <div class="res" id="res" role="status">
-    <span id="term-dot" class="dot"></span>
-    <span id="term-state">Start the lab to open the terminal.</span>
-    <div class="res-tools">
-      {% for p in lab.forwarded_ports %}
-      <a class="port-link" href="http://127.0.0.1:{{ p.host }}/" target="_blank" rel="noopener"
-         title="Forwarded from VM port {{ p.guest }}">↗ :{{ p.host }}</a>
-      {% endfor %}
-      <button id="term-font-down" class="btn small" type="button" title="Smaller font">A-</button>
-      <button id="term-font-up" class="btn small" type="button" title="Larger font">A+</button>
-      <button id="term-clear" class="btn small" type="button">Clear</button>
-      <button id="term-connect" class="btn small" type="button" disabled>Connect</button>
-    </div>
-  </div>
-</section>
-{% endblock %}
-{% block scripts %}
-<script src="{{ asset('xterm_js') }}"></script>
-<script src="{{ asset('xterm_fit') }}"></script>
-<script src="{{ static_url('lab.js') if static_url is defined else '/static/lab.js' }}"></script>
+</div>
 {% endblock %}

@@ -1,25 +1,27 @@
-<div id="exam-checklist">
-  <div class="pg">
-    <span><strong>{{ obj_done_count }}</strong> of {{ obj_total_count }} topics practiced</span>
-    <div class="bar"><i style="width: {{ (100 * obj_done_count / obj_total_count) | round | int if obj_total_count else 0 }}%"></i></div>
-  </div>
-  <div class="dm-grid">
-    {% for dom in exam.domains %}
-    {% set gi = loop.index0 %}
-    <div class="dc2">
-      <h3>{{ dom.title }}{% if dom.weight %}<em>{{ dom.weight }}</em>{% endif %}</h3>
-      {% for item in dom.objectives %}
-      {% set ii = loop.index0 %}
-      {% set key = gi ~ '.' ~ ii %}
-      {% set checked = obj_done.get(key, False) %}
-      <label class="{{ 'ok' if checked else '' }}">
-        <input type="checkbox" {% if checked %}checked{% endif %}
-               hx-post="/exams/{{ exam.id }}/objectives/{{ gi }}/{{ ii }}"
-               hx-target="#exam-checklist" hx-swap="outerHTML">
-        <span>{{ item }}</span>
-      </label>
-      {% endfor %}
-    </div>
+{% if oob %}
+<small id="track-{{ exam.id }}" hx-swap-oob="outerHTML">{{ obj_done | length }}/{{ exam.total_objectives }}</small>
+{% endif %}
+<div id="exam-checklist"
+     hx-on::after-request="if (event.detail.failed) {
+       event.detail.elt.checked = !event.detail.elt.checked;
+       this.querySelector('[role=alert]').hidden = false;
+     }">
+  <p role="alert" class="alert fail" hidden>Could not save the change. Refresh the checklist and try again.</p>
+  <p role="status"><strong>{{ obj_done | length }}</strong> of {{ exam.total_objectives }} objectives practiced</p>
+  <progress value="{{ obj_done | length }}" max="{{ exam.total_objectives }}" aria-label="Objectives practiced"></progress>
+  {% for domain in exam.domains %}
+  {% set group = loop.index0 %}
+  <fieldset class="exam-domain">
+    <legend>{{ domain.title }} {% if domain.weight %}<small>{{ domain.weight }}</small>{% endif %}</legend>
+    {% for item in domain.objectives %}
+    {% set key = group ~ '.' ~ loop.index0 %}
+    <label>
+      <input id="objective-{{ group }}-{{ loop.index0 }}" type="checkbox" {% if key in obj_done %}checked{% endif %}
+             hx-post="/exams/{{ exam.id }}/objectives/{{ group }}/{{ loop.index0 }}"
+             hx-disabled-elt="#exam-checklist input" hx-target="#exam-checklist" hx-swap="outerHTML">
+      <span>{{ item }}</span>
+    </label>
     {% endfor %}
-  </div>
+  </fieldset>
+  {% endfor %}
 </div>

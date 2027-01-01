@@ -1,6 +1,6 @@
 # Security
 
-Do not put vulnerability details in a public issue. Use **Report a vulnerability** on the repository's [Security tab](https://github.com/raisulisrahat/devops-lab/security). If that button is missing, open an issue that asks for a private contact and leave the details out.
+Keep vulnerability details private. Use **Report a vulnerability** on the repository's [Security tab](https://github.com/raisulisrahat/devops-lab/security). If that button is missing, open an issue that asks for a private contact and leave the details out.
 
 ## What the controller trusts
 
@@ -8,9 +8,9 @@ The controller runs as your user and can start, change and delete lab VMs. It li
 
 The portal refuses requests that other websites send and host names it does not know. `DEVLAB_ALLOWED_HOSTS` adds names.
 
-Lab actions, the terminal and the JSON API need no login. Accounts only label progress. Anyone who can reach the port can control the labs, so do not pass `--host 0.0.0.0` on a network you do not trust.
+Anyone who can reach the controller port can control the labs through the portal, terminal or JSON API. Logging in separates learner progress. It does not restrict access to the VMs. Never use `--host 0.0.0.0` on an untrusted network.
 
-Lab VMs are disposable and some are insecure on purpose. Do not put real credentials in one.
+Some lab VMs have deliberate security flaws. Never put real credentials in a lab VM.
 
 ## What counts as a finding
 

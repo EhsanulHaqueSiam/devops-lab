@@ -1,4 +1,3 @@
-"""Tiny hit-counter API. Standard library only, so no image build is needed."""
 import json
 import os
 import socket
@@ -11,7 +10,6 @@ PORT = int(os.environ.get("PORT", "5000"))
 
 
 def redis_incr(key: str) -> int:
-    """Send INCR using the raw Redis protocol (RESP)."""
     cmd = f"*2\r\n$4\r\nINCR\r\n${len(key)}\r\n{key}\r\n".encode()
     with socket.create_connection((REDIS_HOST, REDIS_PORT), timeout=2) as sock:
         sock.sendall(cmd)
@@ -30,13 +28,13 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         if self.path == "/health":
             self._send(200, {"status": "ok"})
             return
         try:
             hits = redis_incr("hits")
-        except Exception as exc:  # report the failure instead of crashing
+        except Exception as exc:
             self._send(500, {"error": f"cannot reach redis at {REDIS_HOST}:{REDIS_PORT}: {exc}"})
             return
         self._send(200, {"message": "Hello from the DevOps Lab!", "hits": hits})

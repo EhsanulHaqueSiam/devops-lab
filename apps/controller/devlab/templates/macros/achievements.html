@@ -1,0 +1,65 @@
+{% from "macros/icons.html" import icon %}
+{% from "macros/stickers.html" import badge_sticker, rank_crest %}
+
+{% macro rank(rewards) %}
+<div class="learner-rank">
+  {{ rank_crest(rewards.level, 62) }}
+  <div>
+    <strong>{{ rewards.rank }}</strong>
+    <p>Level {{ rewards.level }} · {{ rewards.xp }} XP</p>
+  </div>
+</div>
+<progress max="100" value="{{ rewards.level_pct }}" aria-label="Progress through level {{ rewards.level }}"></progress>
+<p class="small">{% if rewards.next_level %}{{ rewards.next_level.xp_remaining }} XP to {{ rewards.next_level.title }}{% else %}Highest level reached{% endif %}</p>
+{% endmacro %}
+
+{% macro certificates(rewards) %}
+<section class="study-section" id="certificates">
+  <h2>Practice certificates</h2>
+  <ul class="study-list">
+    {% for cert in rewards.certificates %}
+    <li class="certificate-row">
+      {{ icon('cert', 25) }}
+      <div>
+        <strong>{{ cert.title }}</strong>
+        <p>{{ cert.requirement }}.</p>
+        <small>{{ cert.progress_text }}</small>
+      </div>
+      {% if cert.unlocked %}
+      <a class="study-link" href="/rewards/certificate/{{ cert.id }}" aria-label="View {{ cert.title }}">View {{ icon('up', 15) }}</a>
+      {% else %}
+      <a class="study-lock" href="/rewards/certificate/{{ cert.id }}" aria-label="{{ cert.title }} requirements">Locked {{ icon('chev', 14) }}</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endmacro %}
+
+{% macro collection(rewards, title='Badge collection') %}
+<section class="study-section" id="stickers">
+  <div class="study-between">
+    <h2>{{ title }}</h2>
+    <small>{{ rewards.badges_unlocked }} / {{ rewards.badges | length }} earned</small>
+  </div>
+  {% for group, heading in [
+    ("Milestones", "Milestones"),
+    ("Core DevOps & Linux Labs", "DevOps and Linux labs"),
+    ("Certification Mock Exams", "Certification practice")
+  ] %}
+  <h3>{{ heading }}</h3>
+  <ul class="sticker-grid">
+    {% for badge in rewards.badges if badge.group == group %}
+    <li class="{{ 'earned' if badge.unlocked else 'locked' }}">
+      {{ badge_sticker(badge.id, badge.unlocked, 54) }}
+      <div>
+        <strong>{{ badge.title }}</strong>
+        <p>{{ badge.description }}</p>
+        <small>{{ 'Earned' if badge.unlocked else badge.xp_hint }}</small>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+</section>
+{% endmacro %}

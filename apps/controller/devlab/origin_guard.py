@@ -1,4 +1,3 @@
-"""Keep other websites from driving the portal through the learner's browser."""
 from __future__ import annotations
 
 import ipaddress
@@ -43,7 +42,6 @@ class OriginGuard:
         name = _hostname(host)
         if name not in self.allowed_hosts and not _is_ip(name):
             return "Unknown host name. Add it to DEVLAB_ALLOWED_HOSTS to use it."
-        # Browsers always send Origin on these requests; curl and scripts do not.
         origin = headers.get("origin")
         writes = scope["type"] == "websocket" or scope["method"] not in SAFE_METHODS
         if writes and origin is not None and origin.lower().partition("://")[2] != host:

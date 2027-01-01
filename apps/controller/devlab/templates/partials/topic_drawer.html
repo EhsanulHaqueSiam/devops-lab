@@ -1,37 +1,18 @@
-<h2>{{ topic.title }}</h2>
-<p class="meta">Part of stage {{ topic.stage }}: {{ stage_name }}</p>
+{% from 'macros/course.html' import topic_button, topics_progress, lab_link %}
+<h2 id="topic-title">{{ topic.title }}</h2>
 <p>{{ topic.summary }}</p>
-
-{% if topic.skills %}
-<div class="skill-tags">
-  {% for skill in topic.skills %}<code>{{ skill }}</code>{% endfor %}
-</div>
-{% endif %}
-
-<div class="sb">
-  <button type="button" class="{{ 'on' if status == 'learning' else '' }}"
-          hx-post="/topics/{{ topic.id }}/status/learning" hx-target="#drawer-body" hx-swap="innerHTML">Learning</button>
-  <button type="button" class="{{ 'on' if status == 'done' else '' }}"
-          hx-post="/topics/{{ topic.id }}/status/done" hx-target="#drawer-body" hx-swap="innerHTML">Done</button>
-  <button type="button" class="{{ 'on' if status == 'skip' else '' }}"
-          hx-post="/topics/{{ topic.id }}/status/skip" hx-target="#drawer-body" hx-swap="innerHTML">Skip</button>
-  <button type="button" class="{{ 'on' if status == 'todo' else '' }}"
-          hx-post="/topics/{{ topic.id }}/status/todo" hx-target="#drawer-body" hx-swap="innerHTML">Clear</button>
-</div>
-
-{% if labs %}
-  {% for lab in labs %}
-  {% if lab.tier != 'community' %}<p class="dpro">This stage's lab is marked Pro.</p>{% endif %}
-  <p class="small muted"><strong>Lab:</strong> {{ lab.title }} ({{ (lab.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ lab.estimated_minutes }} min)</p>
-  <a class="open" href="/labs/{{ lab.id }}">Open this lab</a>
+<div class="topic-skills">{% for skill in topic.skills %}<code>{{ skill }}</code>{% endfor %}</div>
+<div class="topic-actions" role="group" aria-label="Topic progress" hx-target="#drawer-body" hx-disabled-elt=".topic-actions button" hx-sync="this:drop">
+  {% for value, label in [('learning','Learning'), ('done','Done'), ('skip','Skip'), ('todo','Clear')] %}
+    <button type="button" class="btn" aria-pressed="{{ 'true' if status == value else 'false' }}"
+            hx-post="/topics/{{ topic.id }}/status/{{ value }}">{{ label }}</button>
   {% endfor %}
-{% endif %}
-
-{% if oob %}
-<button id="topic-{{ topic.id }}" type="button" hx-swap-oob="outerHTML" class="nd sn {{ status }}"
-        hx-get="/topics/{{ topic.id }}" hx-target="#drawer-body" hx-swap="innerHTML">{{ topic.title }}</button>
-
-<div id="roadmap-progress" class="rm-stats" hx-swap-oob="outerHTML">
-  <strong>{{ topics_done }} / {{ topics_total }}</strong> topics done · <strong>{{ completed }} / {{ total }}</strong> hands-on labs completed
 </div>
+{% if labs %}
+  <h3>Practice labs</h3>
+  {% for lab in labs %}{{ lab_link(lab, progress) }}{% endfor %}
+{% endif %}
+{% if oob %}
+  {{ topic_button(topic, status, true) }}
+  {{ topics_progress(topics_done, topics_total, true) }}
 {% endif %}

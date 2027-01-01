@@ -1,0 +1,21 @@
+{% from "macros/icons.html" import technology, icon %}
+{% set nodes = diagrams.get(lab.id) %}
+{% if nodes %}
+<figure class="diagram" aria-label="How the lab fits together">
+  {% if lab.id == "compose-broken-app" %}
+  <div class="diagram-title">Request path <button type="button" class="trace-path" hidden>{{ icon("activity", 15) }} Trace request</button></div>
+  {% endif %}
+  <div class="diagram-flow">
+    {% for node in nodes %}
+    <button type="button" class="diagram-node" aria-expanded="false" aria-controls="node-note"
+            data-note="{{ node.description }}" {% if node.service %}data-service="{{ node.service }}"{% endif %}>
+      {{ technology(node.icon, 25) }}
+      <span class="node-name">{{ node.name }}</span><code>{{ node.detail }}</code>
+    </button>
+    {% if not loop.last %}<span class="diagram-link" aria-hidden="true"></span>{% endif %}
+    {% endfor %}
+  </div>
+  {% if lab.id == "compose-broken-app" %}<p class="fault-text" hidden></p>{% endif %}
+  <figcaption id="node-note" aria-live="polite" hidden></figcaption>
+</figure>
+{% endif %}

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 6 lab: Observability with Prometheus & metrics app.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -22,7 +21,6 @@ rm -rf /home/vagrant/obs
 mkdir -p /home/vagrant/obs/app /home/vagrant/obs/prometheus
 
 cat > /home/vagrant/obs/app/app.py <<'PY'
-"""Minimal app exposing Prometheus text-format metrics on :8000/metrics."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 REQUESTS = 0
@@ -80,14 +78,12 @@ cat > /home/vagrant/obs/prometheus/prometheus.yml <<'YAML'
 global:
   scrape_interval: 5s
 
-# Fault 1: rule_files is commented out (alerts.yml is not loaded)
 # rule_files:
 #   - "alerts.yml"
 
 scrape_configs:
   - job_name: "demo-app"
     static_configs:
-      # Fault 2: wrong target host/port (should be metrics-app:8000)
       - targets: ["localhost:8001"]
 YAML
 
@@ -109,11 +105,10 @@ cd /home/vagrant/obs
 docker compose up -d
 
 cat > /etc/motd <<'EOF'
+  DevOps Lab: Prometheus scraping and alerts
 
-  DevOps Lab: Prometheus Scraping & Alerting
-  ------------------------------------------
-  Stack lives in ~/obs. Prometheus UI: http://localhost:9090 (host: 19090).
-  Fix the scrape target and load alerts.yml, then press Check.
-
+  Fix the scrape target in ~/obs and load alerts.yml.
+  Open Prometheus at http://localhost:9090 in the VM or use port 19090
+  on your computer. Select "Check my work" in the portal.
 EOF
 echo "==> Provisioning complete"

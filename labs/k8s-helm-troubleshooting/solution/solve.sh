@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for k8s-helm-troubleshooting.
 set -euo pipefail
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 

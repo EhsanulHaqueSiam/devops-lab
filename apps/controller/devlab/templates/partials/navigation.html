@@ -1,0 +1,44 @@
+{% from "macros/icons.html" import icon %}
+<header class="site-header" id="top">
+  <div class="header-inner">
+    <a class="wordmark" href="/" aria-label="DevOps Lab roadmap">
+      {{ icon('logo', 35) }} DevOps <span>Lab</span>
+    </a>
+    <nav aria-label="Main" id="main-nav">
+      {% for title, url, symbol, active in [
+        ('Roadmap', '/', 'map', ('road','home','linux_road','linux')),
+        ('Labs', '/labs', 'grid', ('catalog','lab','preview')),
+        ('Exams', '/certifications', 'cert', ('certs','exams'))] %}
+      <a href="{{ url }}" {% if active_nav in active %}aria-current="{{ 'page' if request.url.path == url else 'true' }}"{% endif %}>
+        {{ icon(symbol, 17) }}{{ title }}
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="header-actions">
+      <a href="/labs#search" title="Search labs (/)" aria-label="Search labs" class="header-search" aria-keyshortcuts="/">{{ icon('search', 18) }} <kbd>/</kbd></a>
+      <button type="button" id="theme-toggle" aria-label="Switch theme">
+        {{ icon('sun', 19) }}{{ icon('moon', 19) }}
+      </button>
+      <a href="/rewards" class="header-score" title="View rewards">{{ icon('bolt', 16) }}<span id="nav-xp">{{ rewards.xp }} XP</span></a>
+      {% if current_user %}
+        <a class="initial" href="/account" title="{{ current_user.name }}" aria-label="Profile for {{ current_user.name }}">{{ current_user.name[:1] | upper }}</a>
+      {% else %}
+        <a class="login-link" href="/login">Log in</a>
+      {% endif %}
+      <button type="button" aria-label="Navigation" aria-expanded="false" aria-controls="more-nav" id="nav-toggle">
+        {{ icon('down', 16) }}{{ icon('menu', 21) }}
+      </button>
+    </div>
+    <nav aria-label="More destinations" id="more-nav" hidden>
+      <a class="mobile-only" href="/">{{ icon('map') }}Roadmap</a>
+      <a class="mobile-only" href="/labs">{{ icon('grid') }}Labs</a>
+      <a class="mobile-only" href="/certifications">{{ icon('cert') }}Exams</a>
+      <a href="/roadmaps/linux">{{ icon('term') }}Linux roadmap</a>
+      <a href="/linux#commands">{{ icon('book') }}Command reference</a>
+      <a href="/preflight">{{ icon('cpu') }}System check</a>
+      <a href="/rewards">{{ icon('award') }}Progress &amp; rewards</a>
+      <a href="/home">{{ icon('info') }}About DevOps Lab</a>
+      {% if not current_user %}<a href="/signup">{{ icon('user') }}Create account</a>{% endif %}
+    </nav>
+  </div>
+</header>

@@ -1,5 +1,3 @@
-"""Lab runtimes. The controller only talks to the `Runtime` interface, so a
-libvirt or Multipass backend can be added later without touching the portal."""
 from __future__ import annotations
 
 import json
@@ -16,7 +14,6 @@ from typing import Protocol
 from .jobs import LogFn
 from .labs import Lab
 
-# Normalised machine states shown in the UI.
 NOT_CREATED, RUNNING, STOPPED, SAVED, ABORTED, UNKNOWN = (
     "not_created", "running", "stopped", "saved", "aborted", "unknown")
 
@@ -94,15 +91,12 @@ def run_streaming(argv: list[str], cwd: Path, log: LogFn, env: dict | None = Non
 
 
 class VagrantRuntime:
-    """Drives `vagrant` in each lab folder (VirtualBox provider)."""
-
     def __init__(self, vagrant_bin: str = "vagrant", clean_snapshot: str = "devlab-clean"):
         self.vagrant = vagrant_bin
         self.snapshot = clean_snapshot
         self._ssh_cache: dict[str, SSHInfo] = {}
         self._cache_lock = threading.Lock()
 
-    # ---- helpers -------------------------------------------------------
     def _sanitize_box_meta(self, lab: Lab, log: LogFn) -> None:
         """Remove corrupt/NUL-filled box_meta so Vagrant falls back to Vagrantfile cleanly."""
         meta = lab.path / ".vagrant" / "machines" / "default" / "virtualbox" / "box_meta"
@@ -115,6 +109,8 @@ class VagrantRuntime:
             meta.unlink(missing_ok=True)
 
     def _vagrant(self, lab: Lab, log: LogFn, *args: str) -> None:
+        if not shutil.which(self.vagrant):
+            raise RuntimeError("Vagrant is missing. Open /preflight for installation instructions.")
         self._sanitize_box_meta(lab, log)
         code = run_streaming([self.vagrant, *args, "--no-color"], lab.path, log,
                              env={"VAGRANT_NO_COLOR": "1"})
@@ -132,26 +128,25 @@ class VagrantRuntime:
         with self._cache_lock:
             self._ssh_cache.pop(lab.id, None)
 
-    # ---- state ---------------------------------------------------------
     def state(self, lab: Lab) -> str:
         machine_id = self._machine_id(lab)
         if machine_id is None:
             return NOT_CREATED
         vbox = find_vboxmanage()
-        if vbox:  # fast path: VBoxManage answers in ~100 ms, vagrant takes seconds
+        if vbox:
             try:
                 out = run_capture([vbox, "showvminfo", machine_id, "--machinereadable"], timeout=15)
-            except subprocess.TimeoutExpired:
+            except (OSError, subprocess.TimeoutExpired):
                 return UNKNOWN
             if out.returncode != 0:
-                return NOT_CREATED  # VM was deleted outside Vagrant
+                return NOT_CREATED
             for line in out.stdout.splitlines():
                 if line.startswith("VMState="):
                     return _VBOX_STATE_MAP.get(line.split("=", 1)[1].strip('"'), UNKNOWN)
             return UNKNOWN
         try:
             out = run_capture([self.vagrant, "status", "--machine-readable"], cwd=lab.path, timeout=60)
-        except subprocess.TimeoutExpired:
+        except (OSError, subprocess.TimeoutExpired):
             return UNKNOWN
         for line in out.stdout.splitlines():
             parts = line.split(",")
@@ -172,7 +167,6 @@ class VagrantRuntime:
         out = run_capture([self.vagrant, "snapshot", "list", "--machine-readable"], cwd=lab.path, timeout=60)
         return self.snapshot in re.split(r"[\s,]+", out.stdout)
 
-    # ---- lifecycle -----------------------------------------------------
     def start(self, lab: Lab, log: LogFn) -> None:
         self._forget_ssh(lab)
         self._vagrant(lab, log, "up")
@@ -205,7 +199,6 @@ class VagrantRuntime:
         self._forget_ssh(lab)
         self._vagrant(lab, log, "destroy", "-f")
 
-    # ---- SSH -----------------------------------------------------------
     def ssh_info(self, lab: Lab) -> SSHInfo:
         with self._cache_lock:
             if lab.id in self._ssh_cache:
@@ -219,11 +212,10 @@ class VagrantRuntime:
         return info
 
     def _client(self, lab: Lab):
-        import paramiko  # imported lazily so tests don't need it
+        import paramiko
 
         info = self.ssh_info(lab)
         client = paramiko.SSHClient()
-        # Lab VMs are local, disposable and get new host keys on every rebuild.
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
         client.connect(info.host, port=info.port, username=info.user, key_filename=info.key_file,
                        timeout=10, allow_agent=False, look_for_keys=False)

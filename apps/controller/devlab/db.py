@@ -1,4 +1,3 @@
-"""Local progress store (SQLite)."""
 from __future__ import annotations
 
 import hashlib
@@ -13,20 +12,25 @@ from pathlib import Path
 from .engine.checks import CheckResult
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS progress (
-    lab_id        TEXT PRIMARY KEY,
-    status        TEXT NOT NULL DEFAULT 'not_started',  -- not_started | in_progress | completed
+CREATE TABLE IF NOT EXISTS learner_labs (
+    learner_id    INTEGER NOT NULL,
+    lab_id        TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'not_started',
     attempts      INTEGER NOT NULL DEFAULT 0,
     last_result   TEXT,
     started_at    TEXT,
     completed_at  TEXT,
-    updated_at    TEXT NOT NULL
+    completed_on_attempt INTEGER,
+    updated_at    TEXT NOT NULL,
+    PRIMARY KEY (learner_id, lab_id)
 );
 
-CREATE TABLE IF NOT EXISTS topic_progress (
-    topic_id      TEXT PRIMARY KEY,
-    status        TEXT NOT NULL DEFAULT 'todo',         -- todo | learning | done
-    updated_at    TEXT NOT NULL
+CREATE TABLE IF NOT EXISTS learner_topics (
+    learner_id    INTEGER NOT NULL,
+    topic_id      TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'todo',
+    updated_at    TEXT NOT NULL,
+    PRIMARY KEY (learner_id, topic_id)
 );
 
 CREATE TABLE IF NOT EXISTS learner_profile (
@@ -78,98 +82,125 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-class ProgressStore:
-    def __init__(self, path: Path):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.Lock()
-        self._conn = sqlite3.connect(path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
-        with self._conn:
-            self._conn.executescript(SCHEMA)
+class LearnerProgress:
+    """A view of one learner's data. ID 0 is the local guest, also used by the CLI."""
 
-    def get(self, lab_id: str) -> dict:
-        with self._lock:
-            row = self._conn.execute("SELECT * FROM progress WHERE lab_id = ?", (lab_id,)).fetchone()
-        if row is None:
-            return {"lab_id": lab_id, "status": "not_started", "attempts": 0, "last_result": None}
+    def __init__(self, conn: sqlite3.Connection, lock: threading.Lock, user: dict | None):
+        self._conn = conn
+        self._lock = lock
+        self.user = user
+        self._id = user["id"] if user else 0
+
+    @staticmethod
+    def _lab_data(row: sqlite3.Row) -> dict:
         data = dict(row)
+        data.pop("learner_id")
         data["last_result"] = json.loads(data["last_result"]) if data["last_result"] else None
         return data
 
+    def get(self, lab_id: str) -> dict:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM learner_labs WHERE learner_id = ? AND lab_id = ?", (self._id, lab_id)
+            ).fetchone()
+        if row is None:
+            return {"lab_id": lab_id, "status": "not_started", "attempts": 0, "last_result": None}
+        return self._lab_data(row)
+
     def all(self) -> dict[str, dict]:
         with self._lock:
-            rows = self._conn.execute("SELECT lab_id FROM progress").fetchall()
-        return {row["lab_id"]: self.get(row["lab_id"]) for row in rows}
+            rows = self._conn.execute("SELECT * FROM learner_labs WHERE learner_id = ?", (self._id,)).fetchall()
+        return {row["lab_id"]: self._lab_data(row) for row in rows}
 
     def mark_started(self, lab_id: str) -> None:
         now = _now()
         with self._lock, self._conn:
             self._conn.execute(
-                """INSERT INTO progress (lab_id, status, started_at, updated_at)
-                   VALUES (?, 'in_progress', ?, ?)
-                   ON CONFLICT(lab_id) DO UPDATE SET
+                """INSERT INTO learner_labs (learner_id, lab_id, status, started_at, updated_at)
+                   VALUES (?, ?, 'in_progress', ?, ?)
+                   ON CONFLICT(learner_id, lab_id) DO UPDATE SET
                      status = CASE WHEN status = 'completed' THEN status ELSE 'in_progress' END,
                      started_at = COALESCE(started_at, excluded.started_at),
                      updated_at = excluded.updated_at""",
-                (lab_id, now, now),
+                (self._id, lab_id, now, now),
             )
 
-    def record_check(self, lab_id: str, result: CheckResult) -> None:
+    def record_check(self, lab_id: str, result: CheckResult) -> int | None:
+        """Return the attempt number only for a newly earned completion."""
+        if result.error or not result.checks:
+            return None
         now = _now()
         payload = json.dumps({"passed": result.passed, "checks": [c.__dict__ for c in result.checks], "error": result.error})
         status = "completed" if result.passed else "in_progress"
         with self._lock, self._conn:
             self._conn.execute(
-                """INSERT INTO progress (lab_id, status, attempts, last_result, started_at, completed_at, updated_at)
-                   VALUES (?, ?, 1, ?, ?, ?, ?)
-                   ON CONFLICT(lab_id) DO UPDATE SET
-                     status = CASE WHEN progress.status = 'completed' THEN 'completed' ELSE excluded.status END,
-                     attempts = progress.attempts + 1,
+                """INSERT INTO learner_labs (learner_id, lab_id, status, attempts, last_result,
+                                             started_at, completed_at, completed_on_attempt, updated_at)
+                   VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)
+                   ON CONFLICT(learner_id, lab_id) DO UPDATE SET
+                     status = CASE WHEN status = 'completed' THEN 'completed' ELSE excluded.status END,
+                     attempts = attempts + 1,
                      last_result = excluded.last_result,
-                     completed_at = COALESCE(progress.completed_at, excluded.completed_at),
+                     completed_at = COALESCE(completed_at, excluded.completed_at),
+                     completed_on_attempt = CASE
+                       WHEN completed_on_attempt IS NULL AND excluded.status = 'completed' THEN attempts + 1
+                       ELSE completed_on_attempt END,
                      updated_at = excluded.updated_at""",
-                (lab_id, status, payload, now, now if result.passed else None, now),
+                (self._id, lab_id, status, payload, now, now if result.passed else None,
+                 1 if result.passed else None, now),
             )
+            if result.passed:
+                row = self._conn.execute(
+                    """SELECT attempts FROM learner_labs
+                       WHERE learner_id = ? AND lab_id = ? AND attempts = completed_on_attempt""",
+                    (self._id, lab_id),
+                ).fetchone()
+                if row:
+                    return row["attempts"]
+        return None
 
     def reset(self, lab_id: str) -> None:
         with self._lock, self._conn:
-            self._conn.execute("DELETE FROM progress WHERE lab_id = ?", (lab_id,))
+            self._conn.execute("DELETE FROM learner_labs WHERE learner_id = ? AND lab_id = ?", (self._id, lab_id))
 
-    # ---- roadmap topic checklist ---------------------------------------
     def get_topic(self, topic_id: str) -> str:
         with self._lock:
             row = self._conn.execute(
-                "SELECT status FROM topic_progress WHERE topic_id = ?", (topic_id,)
+                "SELECT status FROM learner_topics WHERE learner_id = ? AND topic_id = ?", (self._id, topic_id)
             ).fetchone()
         return row["status"] if row else "todo"
 
     def all_topics(self) -> dict[str, str]:
         with self._lock:
-            rows = self._conn.execute("SELECT topic_id, status FROM topic_progress").fetchall()
+            rows = self._conn.execute(
+                "SELECT topic_id, status FROM learner_topics WHERE learner_id = ?", (self._id,)
+            ).fetchall()
         return {row["topic_id"]: row["status"] for row in rows}
 
     def set_topic(self, topic_id: str, status: str) -> str:
         if status not in VALID_TOPIC_STATUSES:
             raise ValueError(f"invalid topic status: {status}")
-        now = _now()
         with self._lock, self._conn:
             if status == "todo":
-                self._conn.execute("DELETE FROM topic_progress WHERE topic_id = ?", (topic_id,))
+                self._conn.execute(
+                    "DELETE FROM learner_topics WHERE learner_id = ? AND topic_id = ?", (self._id, topic_id)
+                )
             else:
                 self._conn.execute(
-                    """INSERT INTO topic_progress (topic_id, status, updated_at)
-                       VALUES (?, ?, ?)
-                       ON CONFLICT(topic_id) DO UPDATE SET
+                    """INSERT INTO learner_topics (learner_id, topic_id, status, updated_at)
+                       VALUES (?, ?, ?, ?)
+                       ON CONFLICT(learner_id, topic_id) DO UPDATE SET
                          status = excluded.status,
                          updated_at = excluded.updated_at""",
-                    (topic_id, status, now),
+                    (self._id, topic_id, status, _now()),
                 )
         return status
 
-    # ---- learner profile (for certificates) ----------------------------
     def get_setting(self, key: str, default: str = "") -> str:
         with self._lock:
-            row = self._conn.execute("SELECT value FROM learner_profile WHERE key = ?", (key,)).fetchone()
+            row = self._conn.execute(
+                "SELECT value FROM learner_profile WHERE key = ?", (f"user:{self._id}:{key}",)
+            ).fetchone()
         return row["value"] if row else default
 
     def set_setting(self, key: str, value: str) -> None:
@@ -177,10 +208,34 @@ class ProgressStore:
             self._conn.execute(
                 """INSERT INTO learner_profile (key, value) VALUES (?, ?)
                    ON CONFLICT(key) DO UPDATE SET value = excluded.value""",
-                (key, value.strip()),
+                (f"user:{self._id}:{key}", value.strip()),
             )
 
-    # ---- local user accounts & sessions --------------------------------
+
+class ProgressStore(LearnerProgress):
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(path, check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        super().__init__(conn, threading.Lock(), None)
+        with conn:
+            conn.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
+            if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+                tables = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                if "progress" in tables:
+                    conn.execute("""INSERT INTO learner_labs (learner_id, lab_id, status, attempts, last_result,
+                                      started_at, completed_at, completed_on_attempt, updated_at)
+                                    SELECT 0, lab_id, status, attempts, last_result, started_at, completed_at,
+                                           CASE WHEN status = 'completed' THEN attempts END, updated_at
+                                    FROM progress""")
+                if "topic_progress" in tables:
+                    conn.execute("""INSERT INTO learner_topics (learner_id, topic_id, status, updated_at)
+                                    SELECT 0, topic_id, status, updated_at FROM topic_progress""")
+                conn.execute("PRAGMA user_version = 1")
+
+    def for_session(self, token: str | None) -> LearnerProgress:
+        return LearnerProgress(self._conn, self._lock, self.get_user_by_token(token))
+
     def create_user(self, email: str, name: str, password: str, tier: str = "community") -> dict:
         norm_email = email.strip().lower()
         clean_name = name.strip()

@@ -1,6 +1,6 @@
 # Respond to a live production incident and write a postmortem
 
-**SEV-1 Alert:** Users are getting `502 Bad Gateway` on `http://localhost:8089/`, and disk alerts are firing because `/var/log/chaos-app/flood.log` is growing rapidly.
+Checkout returns `502 Bad Gateway` at `http://localhost:8089/`. A process keeps writing to `/var/log/chaos-app/flood.log` and the disk is filling up. Treat this as a severity 1 incident.
 
 ## Goal
 
@@ -19,7 +19,7 @@
    ss -tulpn | grep -E '8089|9001'
    ```
 
-2. Stop the bleeding:
+2. Stop the log writer and reclaim disk space:
 
    ```bash
    sudo systemctl disable --now chaos-logflood.service
@@ -27,9 +27,10 @@
    ```
 
 3. Fix `/etc/nginx/sites-available/prod` so `proxy_pass` targets `http://127.0.0.1:9001`, then run `sudo nginx -t && sudo systemctl reload nginx`.
-4. Write `~/postmortem.md` with **Root Cause** and **Action Items** sections, then press **Check**.
+4. Write `~/postmortem.md` with **Root Cause** and **Action Items** sections, then press **Check my work**.
 
 ## What you'll learn
 
-- Rapid Linux incident triage (`ss`, `systemctl`, `nginx -t`, `truncate`)
-- Writing concise, blameless postmortems with preventative action items
+- Use `ss` and `systemctl` to locate the failed service.
+- Reclaim disk space with `truncate` and validate the nginx configuration with `nginx -t`.
+- Write a blameless postmortem with specific actions to prevent a repeat.
