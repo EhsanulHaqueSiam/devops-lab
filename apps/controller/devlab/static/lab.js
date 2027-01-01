@@ -17,7 +17,7 @@
   // ---- Terminal setup ------------------------------------------------
   let fontSize = 13.5;
   try {
-    const saved = parseFloat(localStorage.getItem("devlab-term-font") || "13.5");
+    const saved = Number.parseFloat(localStorage.getItem("devlab-term-font") || "13.5");
     if (saved >= 11 && saved <= 22) {
       fontSize = saved;
     }

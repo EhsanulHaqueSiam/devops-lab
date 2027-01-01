@@ -6,7 +6,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    "unicorn/prefer-number-properties": "off",
     "no-empty": "off",
     "unicorn/no-hex-escape": "off",
     "no-unused-expressions": "off",
