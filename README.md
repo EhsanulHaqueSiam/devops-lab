@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/logo.svg" width="88" height="88" alt="DevOps Lab logo" />
+  <img src="./apps/controller/devlab/static/logo.svg" width="88" height="88" alt="DevOps Lab logo" />
 </p>
 
 <h1 align="center">DevOps Learning Lab</h1>

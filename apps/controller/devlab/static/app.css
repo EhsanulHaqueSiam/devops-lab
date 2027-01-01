@@ -106,18 +106,7 @@ code {
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .brand:hover { text-decoration: none; }
-.brand-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  font: 700 13px var(--mono);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 32%, transparent);
-  flex-shrink: 0;
-}
+.brand-logo { flex-shrink: 0; }
 .brand-text { display: inline-flex; align-items: baseline; gap: 7px; }
 .brand b { font-size: 16px; font-weight: 800; letter-spacing: -0.025em; }
 .brand-ver {
@@ -1032,6 +1021,7 @@ table.preflight tr.fail .mark { color: var(--fail); }
 }
 .footer-col a { font-size: 13.5px; color: var(--ink-soft); text-decoration: none; }
 .footer-col a:hover { color: var(--accent); text-decoration: none; }
+.home .brand { color: #ffffff; }
 .home .footer-col a { color: #94a3b8; }
 .home .footer-col a:hover { color: #a5b4fc; }
 .footer-bottom {

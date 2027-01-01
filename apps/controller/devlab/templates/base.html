@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}DevOps Lab{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ static_url('logo.svg') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ static_url('app.css') if static_url is defined else '/static/app.css' }}">
@@ -23,7 +24,7 @@
 <div class="app">
   <header class="top">
     <a class="brand" href="/">
-      <span class="brand-logo" aria-hidden="true">&gt;_</span>
+      <img class="brand-logo" src="{{ static_url('logo.svg') }}" width="32" height="32" alt="">
       <span class="brand-text">
         <b>DevOps Lab</b>
         <span class="brand-ver">v{{ version }}</span>
@@ -72,7 +73,7 @@
       <div class="footer-inner">
         <div class="footer-brand">
           <div class="brand" style="margin-bottom:8px">
-            <span class="brand-logo" aria-hidden="true">&gt;_</span>
+            <img class="brand-logo" src="{{ static_url('logo.svg') }}" width="32" height="32" alt="">
             <b>DevOps Lab</b>
           </div>
           <p class="small muted" style="margin:0 0 12px;max-width:34ch">
