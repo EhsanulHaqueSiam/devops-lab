@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 0 lab: Linux, systemd, permissions, networking, and Git.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -44,10 +43,8 @@ if __name__ == "__main__":
     HTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 PYEOF
 
-# Fault 1: script is not executable (0644 instead of 0755)
 chmod 0644 /opt/statuspage/server.py
 
-# Fault 2: systemd unit has a typo in ExecStart (/opt/statuspage/serve.py) and is disabled
 cat > /etc/systemd/system/statuspage.service <<'UNIT'
 [Unit]
 Description=Internal Status Page
@@ -67,14 +64,12 @@ systemctl daemon-reload
 systemctl disable statuspage.service || true
 systemctl stop statuspage.service || true
 
-# Fault 3: UFW firewall allows SSH (22) but blocks 8081
 ufw --force reset
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp
 ufw --force enable
 
-# Fault 4: Git config repo has the updated status.json on a hotfix branch, not merged to main
 rm -rf /home/vagrant/statuspage-config
 mkdir -p /home/vagrant/statuspage-config
 cd /home/vagrant/statuspage-config
@@ -103,7 +98,7 @@ cat > /etc/motd <<'EOF'
   ------------------------------------------------------
   Fix the `statuspage` systemd service, allow port 8081 in UFW, and merge
   `fix/enable-production` into `main` in ~/statuspage-config.
-  Press "Check" in the portal when ready.
+  Select "Check my work" in the portal.
 
 EOF
 echo "==> Provisioning complete"

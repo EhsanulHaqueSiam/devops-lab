@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Checker for Stage 8: DevSecOps container hardening.
 set -uo pipefail
 
 DIR=/home/vagrant/secapp
@@ -11,7 +10,6 @@ add() {
     '. + [{name: $n, passed: $p, message: $m, hint: $h}]' <<<"$results")
 }
 
-# 1. Dockerfile pins base image (no :latest) and has no hardcoded API_SECRET
 df="$DIR/Dockerfile"
 if grep -Eq '^FROM\s+python:3\.12-alpine' "$df" && ! grep -qi 'API_SECRET' "$df"; then
   add "Dockerfile pinned & secret-free" true "Base image pinned to python:3.12-alpine and no API_SECRET in Dockerfile." ""
@@ -20,7 +18,6 @@ else
     "Use 'FROM python:3.12-alpine' and remove the ENV API_SECRET line from ~/secapp/Dockerfile."
 fi
 
-# 2. Container is running and answering on 8088
 body=$(curl -s --max-time 3 "$URL" 2>/dev/null || true)
 ok_val=$(jq -r '.ok // empty' <<<"$body" 2>/dev/null || true)
 uid_val=$(jq -r '.uid // empty' <<<"$body" 2>/dev/null || true)
@@ -33,7 +30,6 @@ else
     "Run 'docker compose up -d --build' inside ~/secapp."
 fi
 
-# 3. Container runs as non-root (uid != 0)
 if [ -n "$uid_val" ] && [ "$uid_val" != "0" ]; then
   add "Runs as non-root user" true "Process is running with UID $uid_val." ""
 else
@@ -41,7 +37,6 @@ else
     "Add 'RUN adduser -D appuser' and 'USER appuser' in ~/secapp/Dockerfile, then rebuild."
 fi
 
-# 4. Secret loaded from mounted file (not env)
 if [ "$src_val" = "file" ]; then
   add "Secret mounted via file" true "API loaded secret from /run/secrets/api_secret." ""
 else

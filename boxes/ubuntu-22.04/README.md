@@ -1,6 +1,6 @@
-# Pre-built Base Box (`devlab/ubuntu-22.04`)
+# Build the `devlab/ubuntu-22.04` base box
 
-Labs start faster when common tools (Docker, Docker Compose, git, curl, jq, python3, vim, ufw) are pre-installed in a reusable base box instead of downloaded on every `vagrant up`.
+The base box includes Docker, Docker Compose, Git, curl, jq, Python 3, Vim and UFW. Labs that use this box can skip installing those tools during setup.
 
 ## Build locally
 
@@ -14,4 +14,4 @@ vagrant destroy -f
 
 Once added, any lab's `Vagrantfile` can set `config.vm.box = "devlab/ubuntu-22.04"`.
 
-> Note on redistribution: check Ubuntu and Docker redistribution terms before hosting `.box` files publicly (see [section 7 of the plan](../../docs/PLAN.md#7-legal-and-licensing-checks-do-these-early)).
+> Before you publish a `.box` file, check the [redistribution terms for Ubuntu and Docker](../../docs/PLAN.md#legal-and-licensing-checks).

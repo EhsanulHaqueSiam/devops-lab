@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 5 lab: single-node k3s + Helm + broken chart.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -45,12 +44,10 @@ cat > /home/vagrant/charts/webapi/values.yaml <<'YAML'
 replicaCount: 2
 image:
   repository: nginx
-  # Fault 1: non-existent tag (should be 1.27-alpine)
   tag: "99.99-broken"
 service:
   port: 80
 readinessProbe:
-  # Fault 2: wrong port (nginx listens on 80, not 8080)
   port: 8080
 YAML
 
@@ -89,7 +86,6 @@ metadata:
   name: webapi
 spec:
   selector:
-    # Fault 3: selector typo ("web-api" instead of "webapi")
     app: web-api
   ports:
     - port: {{ .Values.service.port }}

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for exam-rhce-mock.
 set -euo pipefail
 
 DIR=/home/vagrant/rhce

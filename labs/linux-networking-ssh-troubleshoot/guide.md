@@ -1,12 +1,12 @@
 # Linux networking, DNS, SSH keys, rsync and firewall troubleshooting
 
-Practice Linux networking, `/etc/hosts`, SSH key/config setup, `rsync`, and `ufw` from **roadmap.sh/linux**.
+Make the local API reachable and set up SSH access through the `localbox` alias. These networking tasks follow [the Linux roadmap](https://roadmap.sh/linux).
 
 ## Goal
 
 1. Map `api.internal` to `127.0.0.1` in `/etc/hosts`.
 2. Generate an Ed25519 SSH key pair at `~/.ssh/id_ed25519`.
-3. Add a `Host localbox` entry in `~/.ssh/config` pointing to `127.0.0.1`.
+3. In `~/.ssh/config`, set `HostName` to `127.0.0.1` for `Host localbox`.
 4. Sync `~/sync-src/` to `~/sync-dst/` using `rsync`.
 5. Allow inbound `8085/tcp` in `ufw`.
 

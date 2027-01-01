@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Provision Stage 9 lab: SRE incident response simulation.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 apt-get update -y
 apt-get install -y nginx python3 curl jq
 
-# Healthy backend listening on 127.0.0.1:9001
 mkdir -p /opt/prod-backend /var/log/chaos-app
 cat > /opt/prod-backend/server.py <<'PY'
 #!/usr/bin/env python3
@@ -43,7 +41,6 @@ Restart=always
 WantedBy=multi-user.target
 UNIT
 
-# Incident fault 1: runaway log-flooding background job
 cat > /usr/local/bin/chaos-logflood.sh <<'SH'
 #!/usr/bin/env bash
 while true; do
@@ -53,7 +50,6 @@ done
 SH
 chmod +x /usr/local/bin/chaos-logflood.sh
 
-# Pre-seed a 25 MB bloated log file
 head -c 26214400 /dev/zero | tr '\0' 'X' > /var/log/chaos-app/flood.log
 
 cat > /etc/systemd/system/chaos-logflood.service <<'UNIT'
@@ -70,7 +66,6 @@ Restart=always
 WantedBy=multi-user.target
 UNIT
 
-# Incident fault 2: nginx upstream points to wrong port (9099 instead of 9001)
 cat > /etc/nginx/sites-available/prod <<'NGINX'
 server {
     listen 8089;
@@ -87,11 +82,10 @@ systemctl enable --now prod-backend.service chaos-logflood.service nginx.service
 systemctl reload nginx
 
 cat > /etc/motd <<'EOF'
+  DevOps Lab: Severity 1 incident
 
-  DevOps Lab: Production Incident Response (SEV-1)
-  ------------------------------------------------
-  Symptom: http://localhost:8089/ returns 502 and /var/log/chaos-app/flood.log is growing fast.
-  Stabilize the host, restore traffic, and write ~/postmortem.md.
-
+  Checkout returns HTTP 502 at http://localhost:8089/.
+  The log at /var/log/chaos-app/flood.log is filling the disk.
+  Free up space, restore traffic and write ~/postmortem.md.
 EOF
 echo "==> Provisioning complete"

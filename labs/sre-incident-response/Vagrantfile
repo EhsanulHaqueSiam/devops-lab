@@ -1,5 +1,4 @@
 # -*- mode: ruby -*-
-# Lab: Respond to a live production incident and write a postmortem
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
   config.vm.hostname = "sre-lab"

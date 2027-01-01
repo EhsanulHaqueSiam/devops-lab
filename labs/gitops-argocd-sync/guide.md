@@ -1,6 +1,6 @@
 # Manage Kubernetes deployments through a GitOps sync loop
 
-A GitOps reconciler (`gitops-sync.service`) watches `/srv/git/gitops.git` (`main` branch) and continuously applies `manifests/` into the `gitops-app` namespace on **k3s**. If someone edits the cluster directly with `kubectl`, the reconciler overwrites the drift from Git.
+Every five seconds, `gitops-sync.service` reads `manifests/` on the `main` branch of `/srv/git/gitops.git`. It applies those files to the `gitops-app` namespace on k3s. Make your changes in Git. The next sync overwrites direct edits made with `kubectl`.
 
 ## Goal
 
@@ -33,9 +33,9 @@ A GitOps reconciler (`gitops-sync.service`) watches `/srv/git/gitops.git` (`main
    kubectl -n gitops-app get deploy storefront -w
    ```
 
-5. Press **Check**.
+5. Press **Check my work**.
 
 ## What you'll learn
 
-- Declarative GitOps workflows (Git as the single source of truth)
-- Why imperative cluster edits cause drift and how reconciliation loops enforce desired state
+- Change a Kubernetes deployment through Git.
+- Explain why the next sync reverses manual changes to the cluster.

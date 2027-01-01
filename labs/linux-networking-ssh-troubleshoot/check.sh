@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Checker for linux-networking-ssh-troubleshoot.
 set -uo pipefail
 
 results='[]'

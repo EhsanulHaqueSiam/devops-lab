@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Checker for Stage 3: Fix a broken Git CI/CD pipeline.
 set -uo pipefail
 
 REPO=/home/vagrant/webapp
@@ -12,7 +11,6 @@ add() {
     '. + [{name: $n, passed: $p, message: $m, hint: $h}]' <<<"$results")
 }
 
-# 1. Unit tests pass locally
 if su - vagrant -c "cd $REPO && pytest -q" >/dev/null 2>&1; then
   add "Unit tests pass" true "pytest passed in ~/webapp." ""
 else
@@ -20,7 +18,6 @@ else
     "Run 'pytest' in ~/webapp and check multiply() in app.py."
 fi
 
-# 2. Working tree is clean and pushed to origin/main
 clean=$(git -C "$REPO" status --porcelain 2>/dev/null || echo "dirty")
 local_sha=$(git -C "$REPO" rev-parse main 2>/dev/null || echo "a")
 remote_sha=$(git -C "$REPO" rev-parse origin/main 2>/dev/null || echo "b")
@@ -31,7 +28,6 @@ else
     "Commit your fixes and run 'git push origin main' to trigger the CI hook."
 fi
 
-# 3. Last CI run passed
 ci_status=$(jq -r '.status // empty' "$STATUS" 2>/dev/null || true)
 if [ "$ci_status" = "passed" ]; then
   add "CI pipeline succeeded" true "Latest CI run status is passed." ""
@@ -40,7 +36,6 @@ else
     "Inspect /var/log/ci/latest.log and check the deploy path in .ci/pipeline.sh."
 fi
 
-# 4. Artifact deployed to /srv/deploy/webapp
 if [ -f "$DEPLOY/app.py" ] && [ -f "$DEPLOY/VERSION" ] && [ "$(tr -d '[:space:]' < "$DEPLOY/VERSION")" = "1.2.0" ]; then
   add "Artifact deployed" true "app.py and VERSION (1.2.0) are deployed in $DEPLOY." ""
 else

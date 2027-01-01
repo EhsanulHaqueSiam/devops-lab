@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for capstone-full-stack-deploy.
 set -euo pipefail
 
 cd /home/vagrant/capstone

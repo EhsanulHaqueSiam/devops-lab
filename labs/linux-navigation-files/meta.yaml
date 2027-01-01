@@ -3,9 +3,8 @@ title: Linux files, permissions, symlinks, tar and text processing
 stage: 0
 order: 2
 summary: >
-  Practice core Linux file operations: fix secret & script permissions, point a
-  release symlink to v2, package a tar.gz backup, and extract ERROR counts from
-  logs using grep/awk.
+  Prepare release v2 in ~/ops. Fix the key and script permissions, update the
+  symlink, archive the release and count ERROR lines in the log.
 difficulty: beginner
 estimated_minutes: 25
 tier: community

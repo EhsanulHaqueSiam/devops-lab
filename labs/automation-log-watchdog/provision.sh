@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 1 lab: Bash/Python automation & cron.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -29,12 +28,10 @@ mkdir -p /home/vagrant/bin
 chown -R vagrant:vagrant /home/vagrant/bin
 
 cat > /etc/motd <<'EOF'
-
   DevOps Lab: Build an automated log watchdog
-  -------------------------------------------
-  Read /var/log/webapp/access.log, build /home/vagrant/bin/log-report
-  to write /home/vagrant/report.json, and schedule it in crontab.
-  Press "Check" in the portal when ready.
 
+  Write /home/vagrant/bin/log-report to count requests and 5xx errors in
+  /var/log/webapp/access.log. Save the totals in /home/vagrant/report.json.
+  Schedule the script in crontab and select "Check my work" in the portal.
 EOF
 echo "==> Provisioning complete"

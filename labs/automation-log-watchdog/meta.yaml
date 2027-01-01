@@ -3,9 +3,9 @@ title: Build an automated log watchdog with Bash and Python
 stage: 1
 order: 1
 summary: >
-  Application logs are piling up in /var/log/webapp/access.log with 5xx errors.
-  Write an executable script that summarizes error counts to JSON and schedule
-  it with cron to run every 5 minutes.
+  Write a script that counts requests and 5xx errors in
+  /var/log/webapp/access.log. Use cron to update a JSON report every five
+  minutes.
 difficulty: beginner
 estimated_minutes: 30
 tier: community
@@ -18,7 +18,7 @@ check:
   script: check.sh
   timeout_seconds: 45
 hints:
-  - Inspect `/var/log/webapp/access.log` to see the log format (each line has an HTTP status code).
-  - Put your executable script at `/home/vagrant/bin/log-report.py` (or `.sh`, symlinked/named `log-report`).
+  - Read `/var/log/webapp/access.log` and find the HTTP status field.
+  - If your script ends in `.py` or `.sh`, rename it or create a symlink so you can run `/home/vagrant/bin/log-report`.
   - The checker expects `/home/vagrant/bin/log-report` to be executable and write valid JSON to `/home/vagrant/report.json`.
   - Use `crontab -e` to schedule `*/5 * * * * /home/vagrant/bin/log-report`.

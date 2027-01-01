@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for sre-incident-response.
 set -euo pipefail
 
 systemctl disable --now chaos-logflood.service || true

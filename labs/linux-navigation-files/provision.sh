@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 0 lab: Linux navigation, permissions, symlinks, tar, text processing.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 

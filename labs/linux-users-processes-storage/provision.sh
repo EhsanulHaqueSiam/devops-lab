@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 0 lab: Users, ACLs, processes, and swap storage.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 

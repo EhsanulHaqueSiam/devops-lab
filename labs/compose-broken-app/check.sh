@@ -1,27 +1,21 @@
 #!/usr/bin/env bash
-# Checker for "Fix a broken Docker Compose app".
-#
-# Contract (shared by every lab): print exactly one JSON object on the LAST line
-# of stdout:  {"passed": bool, "checks": [{"name", "passed", "message", "hint"}]}
-# The controller uploads this file and runs it with sudo inside the VM.
 set -uo pipefail
 
 APP_DIR=/home/vagrant/app
 URL=http://localhost:8080/
 results='[]'
 
-add() { # add <name> <true|false> <message> <hint>
+add() {
   results=$(jq -c --arg n "$1" --argjson p "$2" --arg m "$3" --arg h "$4" \
     '. + [{name: $n, passed: $p, message: $m, hint: $h}]' <<<"$results")
 }
 compose() { docker compose --project-directory "$APP_DIR" -f "$APP_DIR/docker-compose.yml" "$@"; }
-fetch() { # fetch <outfile> -> prints HTTP status (000 = no answer)
+fetch() {
   local code
   code=$(curl -s -o "$1" -w '%{http_code}' --max-time 5 "$URL" 2>/dev/null) || true
   echo "${code:-000}"
 }
 
-# 1. All three services are running
 running=$(compose ps --status running --services 2>/dev/null | tr '\n' ' ')
 missing=""
 for svc in web api redis; do
@@ -34,7 +28,6 @@ else
     "Run 'docker compose up -d' in ~/app, then 'docker compose logs <service>' to see why a container stopped."
 fi
 
-# 2. Something answers on port 8080
 code=$(fetch /tmp/lab-check-1.json)
 if [ "$code" != "000" ]; then
   add "Port 8080 answers" true "Got HTTP $code from $URL." ""
@@ -43,7 +36,6 @@ else
     "Which port does nginx listen on inside its container? Compare it with the 'ports' mapping (HOST:CONTAINER)."
 fi
 
-# 3. nginx can reach the API
 case "$code" in
   000) add "nginx reaches the API" false "Skipped: port 8080 is not answering yet." "Fix the previous check first." ;;
   502|504) add "nginx reaches the API" false "nginx returned $code (bad gateway / timeout)." \
@@ -51,7 +43,6 @@ case "$code" in
   *) add "nginx reaches the API" true "The request got through nginx to the API." "" ;;
 esac
 
-# 4. The API talks to Redis and the counter increments
 hits1=$(jq -r '.hits // empty' /tmp/lab-check-1.json 2>/dev/null || true)
 code2=$(fetch /tmp/lab-check-2.json)
 hits2=$(jq -r '.hits // empty' /tmp/lab-check-2.json 2>/dev/null || true)

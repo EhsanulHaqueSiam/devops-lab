@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for automation-log-watchdog.
 set -euo pipefail
 
 mkdir -p /home/vagrant/bin

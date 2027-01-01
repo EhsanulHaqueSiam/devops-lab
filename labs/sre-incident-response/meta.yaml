@@ -3,9 +3,9 @@ title: Respond to a live production incident and write a postmortem
 stage: 9
 order: 1
 summary: >
-  Customers are seeing 502 Bad Gateway on port 8089 while a runaway log-spammer
-  service eats disk space. Stabilize the system, restore traffic, and document
-  root cause and action items in ~/postmortem.md.
+  Checkout returns 502 Bad Gateway on port 8089. A runaway service is filling
+  the disk with logs. Free up space, restore checkout and write a postmortem in
+  ~/postmortem.md.
 difficulty: advanced
 estimated_minutes: 40
 tier: pro
