@@ -58,7 +58,8 @@ def runtime() -> FakeRuntime:
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(labs_dir=REPO_ROOT / "labs", data_dir=tmp_path / "data")
+    return Settings(labs_dir=REPO_ROOT / "labs", data_dir=tmp_path / "data",
+                    allowed_hosts=("testserver",))  # the name TestClient sends
 
 
 @pytest.fixture

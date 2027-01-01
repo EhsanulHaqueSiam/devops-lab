@@ -1,5 +1,5 @@
 <div class="browser-bar">
-  <form class="browser-form" hx-get="/labs/{{ lab.id }}/browser/open" hx-target="#browser-pane" hx-swap="innerHTML">
+  <form class="browser-form" hx-post="/labs/{{ lab.id }}/browser/open" hx-target="#browser-pane" hx-swap="innerHTML">
     <label class="small" style="color:var(--tdim)">VM Port</label>
     <input type="number" name="port" min="1" max="65535" value="{{ preview.vm_port if preview else (presets[0].port if presets else 8080) }}" class="browser-port">
     <input type="text" name="path" value="{{ preview.path if preview else '/' }}" class="browser-path" placeholder="/">
@@ -16,7 +16,8 @@
 <div class="browser-presets">
   {% for p in presets %}
   <button type="button" class="btn small"
-          hx-get="/labs/{{ lab.id }}/browser/open?port={{ p.port }}&path={{ p.path }}"
+          hx-post="/labs/{{ lab.id }}/browser/open"
+          hx-vals='{{ {"port": p.port, "path": p.path} | tojson }}'
           hx-target="#browser-pane" hx-swap="innerHTML"
           {% if not vm_running %}disabled{% endif %}>{{ p.label }}</button>
   {% endfor %}

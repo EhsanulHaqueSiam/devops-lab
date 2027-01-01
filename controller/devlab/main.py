@@ -20,6 +20,7 @@ from .jobs import JobManager, LabBusyError
 from .labs import STAGES, Lab, LabCatalog
 from .linux_commands import CMD_CATEGORIES, LINUX_COMMANDS
 from .linux_curriculum import LINUX_BY_ID, LINUX_CHAPTERS, LINUX_PHASES
+from .origin_guard import OriginGuard
 from .preflight import run_preflight
 from .rewards import FIRST_TRY_BONUS, compute_rewards, lab_xp
 from .roadmap import ROADMAP, TOPICS_BY_ID
@@ -133,6 +134,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
     app = FastAPI(title="DevOps Learning Lab", version=__version__)
     app.state.service = service
+    app.add_middleware(OriginGuard, allowed_hosts=settings.allowed_hosts)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
     templates = Jinja2Templates(directory=HERE / "templates")
@@ -574,12 +576,13 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             **nav_context("rewards"),
         )
 
-    @app.get("/rewards/profile")
-    def rewards_set_name(request: Request, name: str = ""):
+    @app.post("/rewards/profile")
+    async def rewards_set_name(request: Request):
         user = current_user(request)
         if user is None:
             return RedirectResponse(url="/login", status_code=303)
-        cleaned = (name or "").strip()[:80] or user["name"]
+        form = await read_form(request)
+        cleaned = form.get("name", "").strip()[:80] or user["name"]
         service.progress.set_setting(f"user:{user['id']}:cert_name", cleaned)
         return RedirectResponse(url="/rewards", status_code=303)
 
@@ -708,9 +711,15 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             presets=_browser_presets(lab),
         )
 
-    @app.get("/labs/{lab_id}/browser/open", response_class=HTMLResponse)
-    async def browser_open(request: Request, lab_id: str, port: int = 8080, path: str = "/"):
+    @app.post("/labs/{lab_id}/browser/open", response_class=HTMLResponse)
+    async def browser_open(request: Request, lab_id: str):
         lab = service.get_lab(lab_id)
+        form = await read_form(request)
+        path = form.get("path", "/")
+        try:
+            port = int(form.get("port", "8080"))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="port must be a number") from exc
         preview = await run_in_threadpool(service.browser.open_port, lab, port, path)
         return render(
             request,

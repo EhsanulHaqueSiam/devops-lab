@@ -18,7 +18,7 @@
         </div>
       </div>
       {% if current_user %}
-      <form class="name-form" method="get" action="/rewards/profile">
+      <form class="name-form" method="post" action="/rewards/profile">
         <label class="small muted" for="learner-name">Certificate name:</label>
         <input id="learner-name" name="name" type="text" value="{{ learner_name }}" maxlength="80" class="cmd-search" style="width:190px;padding:5px 9px">
         <button type="submit" class="ghost">Save</button>
