@@ -10,7 +10,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .checks import CheckResult
+from .engine.checks import CheckResult
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS progress (

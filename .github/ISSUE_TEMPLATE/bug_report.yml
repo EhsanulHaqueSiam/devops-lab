@@ -1,0 +1,74 @@
+name: Bug report
+description: Report broken behavior in the portal, a lab or the installer.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - A lab (guide, VM or checker)
+        - Portal
+        - Terminal, VS Code or tools
+        - Installer or run scripts
+        - Docs
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: lab
+    attributes:
+      label: Lab ID
+      description: Leave empty if the bug is not in a lab.
+      placeholder: linux-service-rescue
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the lab ...
+        2. Run ...
+        3. Press Check my work
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Pre-flight output
+      description: Paste the output of `./scripts/run.sh preflight`, or copy the Pre-flight page. Add the commit you are on.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste the relevant part of the lab's Logs tab. Remove secrets.
+      render: text

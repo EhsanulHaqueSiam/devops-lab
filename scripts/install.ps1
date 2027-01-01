@@ -62,7 +62,7 @@ if (-not (Test-Path $python)) {
     & python -m venv $venvDir
 }
 & $python -m pip install --upgrade pip --quiet
-$reqFile = if ($Dev) { "controller\requirements-dev.txt" } else { "controller\requirements.txt" }
+$reqFile = if ($Dev) { "apps\controller\requirements-dev.txt" } else { "apps\controller\requirements.txt" }
 Write-Host "  Installing $reqFile ..."
 & $python -m pip install -r (Join-Path $root $reqFile)
 Write-Host "  OK  Python dependencies installed" -ForegroundColor Green
@@ -98,7 +98,7 @@ if ($SkipBox) {
 # 5. Run pre-flight check
 Write-Host ""
 Write-Host "[5/5] Running host pre-flight check..." -ForegroundColor Yellow
-$env:PYTHONPATH = Join-Path $root "controller"
+$env:PYTHONPATH = Join-Path $root "apps\controller"
 & $python -m devlab preflight
 $pfExit = $LASTEXITCODE
 

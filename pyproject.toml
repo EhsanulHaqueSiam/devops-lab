@@ -5,5 +5,5 @@ description = "Hands-on DevOps labs that run on your own machine (VirtualBox + V
 requires-python = ">=3.10"
 
 [tool.pytest.ini_options]
-pythonpath = ["controller"]
-testpaths = ["controller/tests"]
+pythonpath = ["apps/controller"]
+testpaths = ["apps/controller/tests"]

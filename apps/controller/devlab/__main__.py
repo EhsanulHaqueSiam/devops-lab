@@ -13,8 +13,8 @@ import uvicorn
 
 from .config import Settings
 from .db import ProgressStore
-from .labs import LabCatalog
-from .preflight import FAIL, run_preflight
+from .engine.labs import LabCatalog
+from .engine.preflight import FAIL, run_preflight
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:

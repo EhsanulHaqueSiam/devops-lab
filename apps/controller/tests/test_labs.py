@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from devlab.config import REPO_ROOT
-from devlab.labs import LabCatalog, LabError, load_lab
+from devlab.engine.labs import LabCatalog, LabError, load_lab
 
 LAB_ID = "compose-broken-app"
 

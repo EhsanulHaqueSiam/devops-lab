@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from devlab.config import REPO_ROOT, Settings
 from devlab.main import create_app
-from devlab.runtime import NOT_CREATED, RUNNING, STOPPED, ExecResult
+from devlab.engine.runtime import NOT_CREATED, RUNNING, STOPPED, ExecResult
 
 PASSING_OUTPUT = (
     "some noise from the checker\n"

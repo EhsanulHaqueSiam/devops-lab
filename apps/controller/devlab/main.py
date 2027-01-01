@@ -12,22 +12,22 @@ from markdown_it import MarkdownIt
 from starlette.concurrency import run_in_threadpool
 
 from . import __version__
-from .checks import CheckResult, parse_check_output
+from .engine.checks import CheckResult, parse_check_output
 from .config import Settings
 from .db import VALID_TOPIC_STATUSES, ProgressStore
-from .exams import EXAM_TRACKS, EXAMS_BY_ID
-from .jobs import JobManager, LabBusyError
-from .labs import STAGES, Lab, LabCatalog
-from .linux_commands import CMD_CATEGORIES, LINUX_COMMANDS
-from .linux_curriculum import LINUX_BY_ID, LINUX_CHAPTERS, LINUX_PHASES
+from .content.exams import EXAM_TRACKS, EXAMS_BY_ID
+from .engine.jobs import JobManager, LabBusyError
+from .engine.labs import STAGES, Lab, LabCatalog
+from .content.linux_commands import CMD_CATEGORIES, LINUX_COMMANDS
+from .content.linux_curriculum import LINUX_BY_ID, LINUX_CHAPTERS, LINUX_PHASES
+from .engine.preflight import run_preflight
+from .content.rewards import FIRST_TRY_BONUS, compute_rewards, lab_xp
+from .content.roadmap import ROADMAP, TOPICS_BY_ID
+from .engine.runtime import NOT_CREATED, RUNNING, Runtime, VagrantRuntime
+from .engine.terminal import bridge
+from .engine.tools import DEVOPS_TOOLS, TOOLS_BY_ID, BrowserProxyManager, ToolManager
+from .engine.vscode import VSCodeManager
 from .origin_guard import OriginGuard
-from .preflight import run_preflight
-from .rewards import FIRST_TRY_BONUS, compute_rewards, lab_xp
-from .roadmap import ROADMAP, TOPICS_BY_ID
-from .runtime import NOT_CREATED, RUNNING, Runtime, VagrantRuntime
-from .terminal import bridge
-from .tools import DEVOPS_TOOLS, TOOLS_BY_ID, BrowserProxyManager, ToolManager
-from .vscode import VSCodeManager
 
 HERE = Path(__file__).resolve().parent
 ACTIONS = ("start", "stop", "reset", "destroy")

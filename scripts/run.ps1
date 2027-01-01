@@ -11,7 +11,7 @@ if (-not (Test-Path $python)) {
     Write-Host "Creating virtual environment in .venv ..."
     python -m venv (Join-Path $root ".venv")
     & $python -m pip install --upgrade pip
-    & $python -m pip install -r (Join-Path $root "controller\requirements.txt")
+    & $python -m pip install -r (Join-Path $root "apps\controller\requirements.txt")
 }
 
 # Stop any stale portal process already bound to this port so new routes take effect.
@@ -26,7 +26,7 @@ foreach ($procId in $existing) {
     }
 }
 
-$env:PYTHONPATH = Join-Path $root "controller"
+$env:PYTHONPATH = Join-Path $root "apps\controller"
 $extra = @()
 if ($Open) { $extra += "--open" }
 if ($Reload) { $extra += "--reload" }
