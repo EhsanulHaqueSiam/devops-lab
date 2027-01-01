@@ -271,7 +271,7 @@
     copyBtn.type = "button";
     copyBtn.className = "code-btn";
     copyBtn.textContent = "Copy";
-    copyBtn.addEventListener("click", async () => {
+    async function copyCode() {
       try {
         await navigator.clipboard.writeText(code.textContent);
         copyBtn.textContent = "Copied!";
@@ -279,6 +279,9 @@
         copyBtn.textContent = "Failed";
       }
       setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+    }
+    copyBtn.addEventListener("click", () => {
+      void copyCode();
     });
     bar.append(copyBtn);
 

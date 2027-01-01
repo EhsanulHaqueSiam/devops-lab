@@ -5,7 +5,4 @@ export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
-  rules: {
-    "typescript/no-misused-promises": "off",
-  },
 })
