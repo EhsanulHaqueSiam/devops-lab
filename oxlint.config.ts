@@ -6,7 +6,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    "unicorn/prefer-dom-node-append": "off",
     "typescript/no-misused-promises": "off",
   },
 })

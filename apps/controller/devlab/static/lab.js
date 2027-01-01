@@ -262,7 +262,7 @@
     const wrap = document.createElement("div");
     wrap.className = "code-block";
     pre.parentNode.insertBefore(wrap, pre);
-    wrap.appendChild(pre);
+    wrap.append(pre);
 
     const bar = document.createElement("div");
     bar.className = "code-actions";
@@ -280,7 +280,7 @@
       }
       setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
     });
-    bar.appendChild(copyBtn);
+    bar.append(copyBtn);
 
     if (runnable) {
       const runBtn = document.createElement("button");
@@ -302,10 +302,10 @@
         }
         setTimeout(() => { runBtn.textContent = "▶ Run"; }, 1500);
       });
-      bar.appendChild(runBtn);
+      bar.append(runBtn);
     }
 
-    wrap.appendChild(bar);
+    wrap.append(bar);
   });
 
   // ---- htmx lifecycle hooks ------------------------------------------
