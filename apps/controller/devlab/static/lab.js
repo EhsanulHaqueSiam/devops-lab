@@ -43,7 +43,7 @@
     }
   };
   safeFit();
-  term.writeln("\x1b[90mLab ready. Select Start lab to boot the VM.\x1b[0m");
+  term.writeln("\u001b[90mLab ready. Select Start lab to boot the VM.\u001b[0m");
 
   let ws = null;
   let canConnect = false;
