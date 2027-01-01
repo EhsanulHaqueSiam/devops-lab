@@ -20,6 +20,7 @@ from .jobs import JobManager, LabBusyError
 from .labs import STAGES, Lab, LabCatalog
 from .linux_commands import CMD_CATEGORIES, LINUX_COMMANDS
 from .linux_curriculum import LINUX_BY_ID, LINUX_CHAPTERS, LINUX_PHASES
+from .origin_guard import OriginGuard
 from .preflight import run_preflight
 from .rewards import FIRST_TRY_BONUS, compute_rewards, lab_xp
 from .roadmap import ROADMAP, TOPICS_BY_ID
@@ -133,6 +134,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
     app = FastAPI(title="DevOps Learning Lab", version=__version__)
     app.state.service = service
+    app.add_middleware(OriginGuard, allowed_hosts=settings.allowed_hosts)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
     templates = Jinja2Templates(directory=HERE / "templates")
