@@ -6,7 +6,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    "no-unused-vars": "off",
     "no-undef": "off",
     "unicorn/prefer-number-properties": "off",
     "no-empty": "off",
