@@ -132,7 +132,8 @@
     const port = btn.dataset.openBrowserPort;
     const path = btn.dataset.openBrowserPath || "/";
     activateRightTab("browser");
-    window.htmx.ajax("GET", `/labs/${encodeURIComponent(labId)}/browser/open?port=${encodeURIComponent(port)}&path=${encodeURIComponent(path)}`, {
+    window.htmx.ajax("POST", `/labs/${encodeURIComponent(labId)}/browser/open`, {
+      values: { port, path },
       target: "#browser-pane",
       swap: "innerHTML",
     });

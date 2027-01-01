@@ -161,7 +161,7 @@ def test_tools_and_browser_view_endpoints(client, runtime):
     r = client.get(f"/labs/{LAB}/browser")
     assert r.status_code == 200 and "VM Browser Run View" in r.text and "Prometheus :9090" in r.text
 
-    r = client.get(f"/labs/{LAB}/browser/open?port=9090&path=/graph")
+    r = client.post(f"/labs/{LAB}/browser/open", data={"port": 9090, "path": "/graph"})
     assert r.status_code == 200 and "Start the lab VM" in r.text
 
 
@@ -173,7 +173,7 @@ def test_rewards_xp_badges_and_certificates(client, runtime):
     assert client.get("/api/rewards").json()["xp"] == 0
 
     # Guest cannot set certificate name -> redirected to login
-    r = client.get("/rewards/profile?name=Alex+DevOps", follow_redirects=False)
+    r = client.post("/rewards/profile", data={"name": "Alex DevOps"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/login"
 
     # Complete compose-broken-app on first try -> 100 XP + 25 First-Try bonus = 125 XP
@@ -194,7 +194,7 @@ def test_rewards_xp_badges_and_certificates(client, runtime):
     )
     assert r.status_code == 200 and 'id="learner-name"' in r.text and 'value="Alex"' in r.text
 
-    r = client.get("/rewards/profile?name=Alex+DevOps", follow_redirects=True)
+    r = client.post("/rewards/profile", data={"name": "Alex DevOps"}, follow_redirects=True)
     assert r.status_code == 200 and "Alex DevOps" in r.text
     assert client.get("/rewards/certificate/linux-sysadmin").status_code == 200
     assert client.get("/rewards/certificate/nope").status_code == 404

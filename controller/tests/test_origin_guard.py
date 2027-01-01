@@ -24,6 +24,12 @@ def test_portal_and_scripts_can_start_a_lab(client, app, headers):
     assert wait_for_job(app, LAB).status == "succeeded"
 
 
+@pytest.mark.parametrize("url", [f"/labs/{LAB}/browser/open", "/rewards/profile"])
+def test_other_sites_cannot_open_a_tunnel_or_rename_the_learner(client, url):
+    assert client.post(url, headers=EVIL).status_code == 403
+    assert client.get(url).status_code == 405
+
+
 def test_other_sites_cannot_open_the_terminal(client):
     with pytest.raises(WebSocketDisconnect) as exc:
         with client.websocket_connect(f"/ws/labs/{LAB}/terminal", headers=EVIL):
