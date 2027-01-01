@@ -4,7 +4,9 @@
   "use strict";
 
   const bench = document.querySelector(".workbench");
-  if (!bench) return;
+  if (!bench) {
+    return;
+  }
   const labId = bench.dataset.lab;
   const stateEl = document.getElementById("term-state");
   const dotEl = document.getElementById("term-dot");
@@ -16,7 +18,9 @@
   let fontSize = 13.5;
   try {
     const saved = parseFloat(localStorage.getItem("devlab-term-font") || "13.5");
-    if (saved >= 11 && saved <= 22) fontSize = saved;
+    if (saved >= 11 && saved <= 22) {
+      fontSize = saved;
+    }
   } catch (_) {}
 
   const term = new Terminal({
@@ -38,9 +42,15 @@
   let userDisconnected = false;
 
   function setStatus(text, dotMode, resMode) {
-    if (stateEl) stateEl.textContent = text;
-    if (dotEl) dotEl.className = "dot" + (dotMode ? " " + dotMode : "");
-    if (resEl) resEl.className = "res" + (resMode ? " " + resMode : "");
+    if (stateEl) {
+      stateEl.textContent = text;
+    }
+    if (dotEl) {
+      dotEl.className = "dot" + (dotMode ? " " + dotMode : "");
+    }
+    if (resEl) {
+      resEl.className = "res" + (resMode ? " " + resMode : "");
+    }
   }
 
   function updateButton() {
@@ -58,7 +68,9 @@
   }
 
   function connect() {
-    if (ws && ws.readyState <= WebSocket.OPEN) return;
+    if (ws && ws.readyState <= WebSocket.OPEN) {
+      return;
+    }
     safeFit();
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const url = `${proto}://${location.host}/ws/labs/${encodeURIComponent(labId)}/terminal?cols=${term.cols}&rows=${term.rows}`;
@@ -74,7 +86,11 @@
     ws.onerror = () => setStatus("Terminal connection error.", "fail", "fail");
   }
 
-  function disconnect() { if (ws) ws.close(); }
+  function disconnect() {
+    if (ws) {
+      ws.close();
+    }
+  }
 
   term.onData((data) => send({ type: "input", data }));
   term.onResize(({ cols, rows }) => send({ type: "resize", cols, rows }));
@@ -97,9 +113,15 @@
   const fontDown = document.getElementById("term-font-down");
   const fontUp = document.getElementById("term-font-up");
   const clearBtn = document.getElementById("term-clear");
-  if (fontDown) fontDown.addEventListener("click", () => setFontSize(fontSize - 1));
-  if (fontUp) fontUp.addEventListener("click", () => setFontSize(fontSize + 1));
-  if (clearBtn) clearBtn.addEventListener("click", () => { term.clear(); term.focus(); });
+  if (fontDown) {
+    fontDown.addEventListener("click", () => setFontSize(fontSize - 1));
+  }
+  if (fontUp) {
+    fontUp.addEventListener("click", () => setFontSize(fontSize + 1));
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => { term.clear(); term.focus(); });
+  }
 
   // ---- Middle-pane tabs (Guide / Checks / Hints / Logs) --------------
   const tabBtns = document.querySelectorAll(".pane-tab[data-tab]");
@@ -118,9 +140,15 @@
   const fsBtn = document.getElementById("tw-fullscreen");
   function activateRightTab(name) {
     rightBtns.forEach((b) => b.classList.toggle("on", b.dataset.rightTab === name));
-    if (termPane) termPane.hidden = name !== "terminal";
-    if (vscodePane) vscodePane.hidden = name !== "vscode";
-    if (browserPane) browserPane.hidden = name !== "browser";
+    if (termPane) {
+      termPane.hidden = name !== "terminal";
+    }
+    if (vscodePane) {
+      vscodePane.hidden = name !== "vscode";
+    }
+    if (browserPane) {
+      browserPane.hidden = name !== "browser";
+    }
     if (name === "terminal") { setTimeout(safeFit, 20); term.focus(); }
   }
   rightBtns.forEach((b) => b.addEventListener("click", () => activateRightTab(b.dataset.rightTab)));
@@ -128,7 +156,9 @@
   // One-click "Open :PORT" from the Tools tab switches to Browser tab & loads port
   document.body.addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-open-browser-port]");
-    if (!btn || !browserPane || !window.htmx) return;
+    if (!btn || !browserPane || !window.htmx) {
+      return;
+    }
     const port = btn.dataset.openBrowserPort;
     const path = btn.dataset.openBrowserPath || "/";
     activateRightTab("browser");
@@ -141,7 +171,9 @@
 
   function setFullscreen(on) {
     bench.classList.toggle("tw-fullscreen", on);
-    if (fsBtn) fsBtn.textContent = on ? "✕ Exit Fullscreen" : "⛶ Fullscreen";
+    if (fsBtn) {
+      fsBtn.textContent = on ? "✕ Exit Fullscreen" : "⛶ Fullscreen";
+    }
     setTimeout(safeFit, 40);
   }
   if (fsBtn) {
@@ -153,7 +185,9 @@
   if (revealBtn) {
     revealBtn.addEventListener("click", () => {
       const next = document.querySelector("#hint-list .hint-card[hidden]");
-      if (next) next.hidden = false;
+      if (next) {
+        next.hidden = false;
+      }
       if (!document.querySelector("#hint-list .hint-card[hidden]")) {
         revealBtn.hidden = true;
       }
@@ -177,16 +211,22 @@
         card.hidden = !visible;
         if (visible) {
           shown++;
-          if (q && shown <= 3) card.open = true;
+          if (q && shown <= 3) {
+            card.open = true;
+          }
         }
       });
-      if (cmdCount) cmdCount.textContent = `Showing ${shown} of ${cmdCards.length} commands`;
+      if (cmdCount) {
+        cmdCount.textContent = `Showing ${shown} of ${cmdCards.length} commands`;
+      }
     }
     cmdSearch.addEventListener("input", filterCommands);
     if (cmdCats) {
       cmdCats.addEventListener("click", (ev) => {
         const btn = ev.target.closest(".cmd-cat");
-        if (!btn) return;
+        if (!btn) {
+          return;
+        }
         activeCat = btn.dataset.cat;
         cmdCats.querySelectorAll(".cmd-cat").forEach((b) => b.classList.toggle("on", b === btn));
         filterCommands();
@@ -197,7 +237,9 @@
   // ---- Copy & Run buttons on markdown code blocks --------------------
   document.querySelectorAll(".markdown pre").forEach((pre) => {
     const code = pre.querySelector("code");
-    if (!code) return;
+    if (!code) {
+      return;
+    }
     const cls = code.className || "";
     const runnable = /\blanguage-(bash|sh|shell|zsh)\b/.test(cls);
 
@@ -232,7 +274,9 @@
       runBtn.title = "Send command to the live terminal";
       runBtn.addEventListener("click", () => {
         const text = code.textContent.trim();
-        if (!text) return;
+        if (!text) {
+          return;
+        }
         if (send({ type: "input", data: text + "\r" })) {
           activateRightTab("terminal");
           term.focus();
@@ -266,13 +310,19 @@
     if (target.id === "status") {
       const row = target.querySelector(".status-row");
       canConnect = row && row.dataset.terminal === "1";
-      if (canConnect && !ws && !userDisconnected) connect();
-      if (!canConnect && ws && row && row.dataset.state !== "running") disconnect();
+      if (canConnect && !ws && !userDisconnected) {
+        connect();
+      }
+      if (!canConnect && ws && row && row.dataset.state !== "running") {
+        disconnect();
+      }
       updateButton();
     }
     if (target.id === "job") {
       const log = target.querySelector(".log");
-      if (log) log.scrollTop = log.scrollHeight;
+      if (log) {
+        log.scrollTop = log.scrollHeight;
+      }
     }
     if (target.id === "check-result") {
       const summary = target.querySelector(".check-summary");
@@ -280,9 +330,14 @@
       if (summary) {
         const p = Number(summary.dataset.passed || 0);
         const t = Number(summary.dataset.total || 0);
-        if (badge && t > 0) badge.textContent = `${p}/${t}`;
-        if (t > 0 && p === t) setStatus(`Lab passed! All ${t} checks succeeded.`, "ok", "pass");
-        else if (t > 0) setStatus(`${p} of ${t} checks passed. See Checks tab for hints.`, "fail", "fail");
+        if (badge && t > 0) {
+          badge.textContent = `${p}/${t}`;
+        }
+        if (t > 0 && p === t) {
+          setStatus(`Lab passed! All ${t} checks succeeded.`, "ok", "pass");
+        } else if (t > 0) {
+          setStatus(`${p} of ${t} checks passed. See Checks tab for hints.`, "fail", "fail");
+        }
       }
     }
   });
