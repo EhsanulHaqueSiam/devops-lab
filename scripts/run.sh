@@ -8,7 +8,7 @@ if [ ! -x "$ROOT/.venv/bin/python" ]; then
   echo "Creating virtual environment in .venv ..."
   python3 -m venv "$ROOT/.venv"
   "$ROOT/.venv/bin/python" -m pip install --upgrade pip
-  "$ROOT/.venv/bin/python" -m pip install -r "$ROOT/controller/requirements.txt"
+  "$ROOT/.venv/bin/python" -m pip install -r "$ROOT/apps/controller/requirements.txt"
 fi
 
-PYTHONPATH="$ROOT/controller" exec "$ROOT/.venv/bin/python" -m devlab "$@"
+PYTHONPATH="$ROOT/apps/controller" exec "$ROOT/.venv/bin/python" -m devlab "$@"

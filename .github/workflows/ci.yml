@@ -14,11 +14,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install controller dependencies
-        run: python -m pip install -r controller/requirements-dev.txt
+        run: python -m pip install -r apps/controller/requirements-dev.txt
       - name: Run pytest
         run: python -m pytest -v
       - name: Check bash syntax on all lab and box scripts
         run: |
+          shopt -s globstar
           for f in labs/**/*.sh boxes/**/*.sh scripts/*.sh; do
             [ -f "$f" ] || continue
             echo "Checking $f"

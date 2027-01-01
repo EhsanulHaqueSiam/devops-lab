@@ -1,5 +1,5 @@
-from devlab.checks import parse_check_output
-from devlab.runtime import parse_ssh_config
+from devlab.engine.checks import parse_check_output
+from devlab.engine.runtime import parse_ssh_config
 
 
 def test_parses_last_json_line_and_ignores_noise():

@@ -48,7 +48,7 @@ output-*/
 !labs/**/secret.key
 
 # Vendored front-end libraries (download with scripts/vendor_assets.py)
-controller/devlab/static/vendor/
+apps/controller/devlab/static/vendor/
 
 # Editors & OS
 .vscode/

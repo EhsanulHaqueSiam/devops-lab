@@ -1,4 +1,4 @@
-from devlab.checks import CheckItem, CheckResult
+from devlab.engine.checks import CheckItem, CheckResult
 from devlab.db import ProgressStore
 
 

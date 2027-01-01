@@ -1,4 +1,4 @@
-name: New Lab Proposal
+name: New lab proposal
 description: Propose a new hands-on lab for the free curriculum (Stages 0-3)
 labels: ["new lab", "good first lab"]
 body:

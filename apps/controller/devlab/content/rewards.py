@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 
 from .exams import EXAM_TRACKS
-from .labs import Lab
+from ..engine.labs import Lab
 from .linux_curriculum import LINUX_CHAPTERS
 from .roadmap import TOPICS_BY_ID
 

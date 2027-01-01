@@ -64,8 +64,8 @@ if [ ! -x "$PYTHON" ]; then
   python3 -m venv "$VENV"
 fi
 "$PYTHON" -m pip install --upgrade pip --quiet
-REQ_FILE="controller/requirements.txt"
-[ "$DEV" -eq 1 ] && REQ_FILE="controller/requirements-dev.txt"
+REQ_FILE="apps/controller/requirements.txt"
+[ "$DEV" -eq 1 ] && REQ_FILE="apps/controller/requirements-dev.txt"
 echo "  Installing $REQ_FILE ..."
 "$PYTHON" -m pip install -r "$ROOT/$REQ_FILE"
 echo "  OK  Python dependencies installed"
@@ -97,7 +97,7 @@ fi
 echo ""
 echo "[5/5] Running host pre-flight check..."
 set +e
-PYTHONPATH="$ROOT/controller" "$PYTHON" -m devlab preflight
+PYTHONPATH="$ROOT/apps/controller" "$PYTHON" -m devlab preflight
 PF_EXIT=$?
 set -e
 
