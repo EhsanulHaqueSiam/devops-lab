@@ -6,6 +6,8 @@ Do not put vulnerability details in a public issue. Use **Report a vulnerability
 
 The controller runs as your user and can start, change and delete lab VMs. It listens on `127.0.0.1` by default.
 
+The portal refuses requests that other websites send and host names it does not know. `DEVLAB_ALLOWED_HOSTS` adds names.
+
 Lab actions, the terminal and the JSON API need no login. Accounts only label progress. Anyone who can reach the port can control the labs, so do not pass `--host 0.0.0.0` on a network you do not trust.
 
 Lab VMs are disposable and some are insecure on purpose. Do not put real credentials in one.

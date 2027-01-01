@@ -26,6 +26,7 @@ $env:PYTHONPATH = "apps\controller"
 | `DEVLAB_LABS_DIR` | `labs/` | Folder to load labs from |
 | `DEVLAB_DATA_DIR` | `.data/` | Folder for the progress database |
 | `DEVLAB_VAGRANT` | `vagrant` | Vagrant command to run |
+| `DEVLAB_ALLOWED_HOSTS` | none | Extra host names to open the portal by, separated by commas. `localhost` and IP addresses always work. |
 
 ## JSON API
 
