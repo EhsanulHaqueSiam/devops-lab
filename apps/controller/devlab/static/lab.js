@@ -21,7 +21,7 @@
     if (saved >= 11 && saved <= 22) {
       fontSize = saved;
     }
-  } catch (_) {}
+  } catch {}
 
   const term = new Terminal({
     cursorBlink: true,
@@ -33,7 +33,7 @@
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
   term.open(termContainer);
-  const safeFit = () => { try { fit.fit(); } catch (_) {} };
+  const safeFit = () => { try { fit.fit(); } catch {} };
   safeFit();
   term.writeln("\x1b[90mLab ready. Select Start lab to boot the VM.\x1b[0m");
 
@@ -108,7 +108,7 @@
     fontSize = Math.max(11, Math.min(22, next));
     term.options.fontSize = fontSize;
     safeFit();
-    try { localStorage.setItem("devlab-term-font", String(fontSize)); } catch (_) {}
+    try { localStorage.setItem("devlab-term-font", String(fontSize)); } catch {}
   }
   const fontDown = document.getElementById("term-font-down");
   const fontUp = document.getElementById("term-font-up");
@@ -259,7 +259,7 @@
       try {
         await navigator.clipboard.writeText(code.textContent);
         copyBtn.textContent = "Copied!";
-      } catch (_) {
+      } catch {
         copyBtn.textContent = "Failed";
       }
       setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);

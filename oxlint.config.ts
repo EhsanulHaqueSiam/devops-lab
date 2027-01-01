@@ -9,7 +9,6 @@ export default defineConfig({
     "no-unused-vars": "off",
     "no-undef": "off",
     "unicorn/prefer-number-properties": "off",
-    "unicorn/prefer-optional-catch-binding": "off",
     "no-empty": "off",
     "unicorn/no-hex-escape": "off",
     "no-unused-expressions": "off",
