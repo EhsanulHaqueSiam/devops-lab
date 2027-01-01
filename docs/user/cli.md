@@ -9,7 +9,7 @@ On Linux and macOS, `scripts/run.sh` passes its arguments to the `devlab` comman
 ./scripts/run.sh preflight       # check this machine
 ```
 
-On Windows, `run.ps1` starts the portal and takes `-Port`, `-Open` and `-Reload`. For the other commands, call `devlab` directly:
+On Windows, `run.ps1` starts the portal and takes `-Port`, `-Open` and `-Reload`. For other commands, run `devlab` directly:
 
 ```powershell
 $env:PYTHONPATH = "apps\controller"
@@ -30,4 +30,4 @@ $env:PYTHONPATH = "apps\controller"
 
 ## JSON API
 
-The running portal serves JSON under `/api`, such as `/api/labs`, `/api/labs/<id>/status` and `/api/preflight`. The full list is at <http://127.0.0.1:8800/docs>.
+Use `/api/labs` to list labs, `/api/labs/<id>/status` to check a VM and `/api/preflight` to check the host. Open <http://127.0.0.1:8800/docs> for the full API reference.
