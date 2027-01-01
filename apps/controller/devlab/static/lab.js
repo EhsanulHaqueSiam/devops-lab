@@ -21,7 +21,9 @@
     if (saved >= 11 && saved <= 22) {
       fontSize = saved;
     }
-  } catch {}
+  } catch {
+    // Keep the default font size when storage is blocked.
+  }
 
   const term = new window.Terminal({
     cursorBlink: true,
@@ -33,7 +35,13 @@
   const fit = new window.FitAddon.FitAddon();
   term.loadAddon(fit);
   term.open(termContainer);
-  const safeFit = () => { try { fit.fit(); } catch {} };
+  const safeFit = () => {
+    try {
+      fit.fit();
+    } catch {
+      // The terminal can be hidden during layout. ResizeObserver retries the fit.
+    }
+  };
   safeFit();
   term.writeln("\x1b[90mLab ready. Select Start lab to boot the VM.\x1b[0m");
 
@@ -108,7 +116,11 @@
     fontSize = Math.max(11, Math.min(22, next));
     term.options.fontSize = fontSize;
     safeFit();
-    try { localStorage.setItem("devlab-term-font", String(fontSize)); } catch {}
+    try {
+      localStorage.setItem("devlab-term-font", String(fontSize));
+    } catch {
+      // The new size still applies to this session.
+    }
   }
   const fontDown = document.getElementById("term-font-down");
   const fontUp = document.getElementById("term-font-up");
