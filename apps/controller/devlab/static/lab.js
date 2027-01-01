@@ -23,14 +23,14 @@
     }
   } catch {}
 
-  const term = new Terminal({
+  const term = new window.Terminal({
     cursorBlink: true,
     convertEol: false,
     fontFamily: '"JetBrains Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace',
     fontSize,
     theme: { background: "#0b1120", foreground: "#e2e8f0", cursor: "#6366f1" },
   });
-  const fit = new FitAddon.FitAddon();
+  const fit = new window.FitAddon.FitAddon();
   term.loadAddon(fit);
   term.open(termContainer);
   const safeFit = () => { try { fit.fit(); } catch {} };
