@@ -1,9 +1,9 @@
-"""FastAPI app: web portal (htmx partials) + a small JSON API."""
 from __future__ import annotations
 
 from pathlib import Path
 from urllib.parse import parse_qs
 
+import yaml
 from fastapi import FastAPI, HTTPException, Request, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -12,17 +12,18 @@ from markdown_it import MarkdownIt
 from starlette.concurrency import run_in_threadpool
 
 from . import __version__
-from .engine.checks import CheckResult, parse_check_output
 from .config import Settings
-from .db import VALID_TOPIC_STATUSES, ProgressStore
+from .content.diagrams import DIAGRAMS
 from .content.exams import EXAM_TRACKS, EXAMS_BY_ID
-from .engine.jobs import JobManager, LabBusyError
-from .engine.labs import STAGES, Lab, LabCatalog
 from .content.linux_commands import CMD_CATEGORIES, LINUX_COMMANDS
 from .content.linux_curriculum import LINUX_BY_ID, LINUX_CHAPTERS, LINUX_PHASES
-from .engine.preflight import run_preflight
 from .content.rewards import FIRST_TRY_BONUS, compute_rewards, lab_xp
 from .content.roadmap import ROADMAP, TOPICS_BY_ID
+from .db import VALID_TOPIC_STATUSES, LearnerProgress, ProgressStore
+from .engine.checks import CheckResult, parse_check_output
+from .engine.jobs import JobManager, LabBusyError, LogFn
+from .engine.labs import STAGES, Lab, LabCatalog
+from .engine.preflight import run_preflight
 from .engine.runtime import NOT_CREATED, RUNNING, Runtime, VagrantRuntime
 from .engine.terminal import bridge
 from .engine.tools import DEVOPS_TOOLS, TOOLS_BY_ID, BrowserProxyManager, ToolManager
@@ -33,9 +34,8 @@ HERE = Path(__file__).resolve().parent
 ACTIONS = ("start", "stop", "reset", "destroy")
 STATUS_EVENT = "lab-status-changed"
 
-# Front-end libraries: served from static/vendor if present (run scripts/vendor_assets.py
-# for fully offline use), otherwise from the CDN.
 VENDOR = {
+    "motion": ("motion.js", "https://cdn.jsdelivr.net/npm/motion@15.1.0/dist/motion.js"),
     "htmx": ("htmx.min.js", "https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"),
     "xterm_js": ("xterm.js", "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"),
     "xterm_css": ("xterm.css", "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css"),
@@ -44,8 +44,6 @@ VENDOR = {
 
 
 class LabService:
-    """Glue between the catalog, the VM runtime, background jobs and progress."""
-
     def __init__(self, settings: Settings, runtime: Runtime):
         self.settings = settings
         self.catalog = LabCatalog(settings.labs_dir)
@@ -91,40 +89,45 @@ class LabService:
             },
         }
 
-    def submit(self, lab: Lab, action: str):
+    def submit(self, lab: Lab, action: str, learner: LearnerProgress):
         if action not in ACTIONS:
             raise HTTPException(status_code=400, detail=f"unknown action '{action}'")
         fn = getattr(self.runtime, action)
-        if action == "start":
-            self.progress.mark_started(lab.id)
-        if action in ("stop", "reset", "destroy"):
-            self.vscode.stop(lab.id)
-            self.browser.close_lab(lab.id)
+
+        def run(log: LogFn) -> None:
+            if action in ("stop", "reset", "destroy"):
+                self.vscode.stop(lab.id)
+                self.browser.close_lab(lab.id)
+            fn(lab, log)
+            if action == "start":
+                learner.mark_started(lab.id)
+
         try:
-            return self.jobs.submit(lab.id, action, lambda log: fn(lab, log))
+            return self.jobs.submit(lab.id, action, run)
         except LabBusyError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    def run_check(self, lab: Lab) -> CheckResult:
+    def run_check(self, lab: Lab, learner: LearnerProgress) -> tuple[CheckResult, int | None]:
         if self.jobs.is_busy(lab.id):
-            return CheckResult.failure("wait for the current operation to finish")
+            return CheckResult.failure("wait for the current operation to finish"), None
         if self.runtime.state(lab) != RUNNING:
-            return CheckResult.failure("the lab VM is not running; press Start first")
-        # Windows checkouts may have CRLF line endings, which bash rejects.
-        script = lab.check_path.read_bytes().replace(b"\r\n", b"\n")
+            return CheckResult.failure("the lab VM is not running; press Start first"), None
         remote = f"/tmp/devlab-check-{lab.id}.sh"
         try:
+            # Windows checkouts may have CRLF line endings, which bash rejects.
+            script = lab.check_path.read_bytes().replace(b"\r\n", b"\n")
             res = self.runtime.exec(
                 lab, f"sudo bash {remote}; rc=$?; rm -f {remote}; exit $rc",
                 timeout=lab.check_timeout, upload={remote: script})
         except Exception as exc:
-            result = CheckResult.failure(f"could not run the checker: {exc}")
-        else:
-            result = parse_check_output(res.stdout)
-            if result.error and res.stderr:
-                result.output = f"{result.output}\n{res.stderr}".strip()
-        self.progress.record_check(lab.id, result)
-        return result
+            return CheckResult.failure(f"could not run the checker: {exc}"), None
+        if res.exit_code != 0:
+            output = f"{res.stdout}\n{res.stderr}".strip()
+            return CheckResult.failure(f"checker exited with code {res.exit_code}", output), None
+        result = parse_check_output(res.stdout)
+        if result.error and res.stderr:
+            result.output = f"{result.output}\n{res.stderr}".strip()
+        return result, learner.record_check(lab.id, result)
 
 
 def create_app(settings: Settings | None = None, runtime: Runtime | None = None) -> FastAPI:
@@ -132,7 +135,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     runtime = runtime or VagrantRuntime(settings.vagrant_bin, settings.clean_snapshot)
     service = LabService(settings, runtime)
 
-    app = FastAPI(title="DevOps Learning Lab", version=__version__)
+    app = FastAPI(title="DevOps Lab", version=__version__)
     app.state.service = service
     app.add_middleware(OriginGuard, allowed_hosts=settings.allowed_hosts)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
@@ -149,41 +152,74 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         ver = int(path.stat().st_mtime) if path.is_file() else 0
         return f"/static/{filename}?v={ver}"
 
-    def inline_md(text: str) -> str:
-        return markdown.renderInline(text)
+    def guide_body(lab: Lab) -> str:
+        source = lab.guide_path.read_text(encoding="utf-8")
+        if source.startswith("# "):
+            source = source.partition("\n")[2]
+        return markdown.render(source)
 
-    templates.env.globals.update(asset=asset, static_url=static_url, inline_md=inline_md, version=__version__, stages=STAGES)
+    templates.env.globals.update(asset=asset, static_url=static_url, inline_md=markdown.renderInline,
+                                 version=__version__, stages=STAGES, diagrams=DIAGRAMS)
 
     SESSION_COOKIE = "devlab_session"
 
-    def current_user(request: Request) -> dict | None:
-        return service.progress.get_user_by_token(request.cookies.get(SESSION_COOKIE))
+    def learner(request: Request) -> LearnerProgress:
+        if not hasattr(request.state, "learner"):
+            request.state.learner = service.progress.for_session(request.cookies.get(SESSION_COOKIE))
+        return request.state.learner
 
     async def read_form(request: Request) -> dict[str, str]:
-        """Parse application/x-www-form-urlencoded without needing python-multipart."""
         raw = (await request.body()).decode("utf-8", "replace")
         parsed = parse_qs(raw, keep_blank_values=True)
-        return {k: v[0] if v else "" for k, v in parsed.items()}
+        return {key: values[0] for key, values in parsed.items()}
 
-    def render(request: Request, name: str, trigger: bool = False, **context) -> HTMLResponse:
-        context.setdefault("current_user", current_user(request))
+    def render(request: Request, name: str, trigger: bool = False, active_nav: str = "", **context) -> HTMLResponse:
+        if active_nav:
+            profile = learner(request)
+            context.update(current_user=profile.user, active_nav=active_nav)
+            if "all_progress" not in context:
+                context["all_progress"] = profile.all()
+            history = context["all_progress"]
+            if "rewards" not in context:
+                topics = context["topic_status"] if "topic_status" in context else profile.all_topics()
+                context["rewards"] = compute_rewards(service.catalog.ordered(), history, topics)
+            if active_nav not in ("lab", "linux", "exams", "auth"):
+                suggested = context["next_lab"] if "next_lab" in context else recommended_lab(history)
+                context.update(
+                    suggested=suggested,
+                    installed_labs=service.catalog.labs,
+                    resuming=suggested is not None and history.get(suggested.id, {}).get("status") == "in_progress",
+                )
         response = templates.TemplateResponse(request, name, context)
         if trigger:
             response.headers["HX-Trigger"] = STATUS_EVENT
         return response
 
-    def roadmap_summary() -> dict:
-        progress = service.progress.all()
-        topic_status = service.progress.all_topics()
+    def recommended_lab(progress: dict) -> Lab | None:
+        labs = service.catalog.ordered()
+        active = [lab for lab in labs if progress.get(lab.id, {}).get("status") == "in_progress"]
+        if active:
+            return max(active, key=lambda lab: progress[lab.id]["updated_at"])
+        exams = {exam.lab_id for exam in EXAM_TRACKS}
+        remaining = (lab for lab in labs if progress.get(lab.id, {}).get("status") != "completed")
+        return min(remaining, key=lambda lab: lab.id in exams, default=None)
+
+    def roadmap_summary(request: Request) -> dict:
+        progress = learner(request).all()
+        topic_status = learner(request).all_topics()
         by_stage = service.catalog.by_stage()
-        is_done = lambda lab: progress.get(lab.id, {}).get("status") == "completed"  # noqa: E731
-        stage_completed = {stage: sum(map(is_done, labs)) for stage, labs in by_stage.items()}
+        stage_completed = {
+            stage: sum(progress.get(lab.id, {}).get("status") == "completed" for lab in labs)
+            for stage, labs in by_stage.items()
+        }
         topics_total = len(TOPICS_BY_ID)
         topics_done = sum(1 for tid in TOPICS_BY_ID if topic_status.get(tid) == "done")
         return {
             "roadmap": ROADMAP,
+            "has_practice": service.catalog.get("compose-broken-app") is not None,
+            "next_lab": recommended_lab(progress),
             "by_stage": by_stage,
-            "progress": progress,
+            "all_progress": progress,
             "topic_status": topic_status,
             "stage_completed": stage_completed,
             "total": len(service.catalog.labs),
@@ -192,55 +228,35 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             "topics_done": topics_done,
         }
 
-    def _rewards_summary() -> dict:
-        return compute_rewards(
-            service.catalog.ordered(),
-            service.progress.all(),
-            service.progress.all_topics(),
-        )
-
-    def nav_context(active: str = "road") -> dict:
-        rewards = _rewards_summary()
-        ordered_labs = service.catalog.ordered()
-        default_lab = ordered_labs[0].id if ordered_labs else "compose-broken-app"
-        return {
-            "active_nav": active,
-            "nav_completed": rewards["completed_labs"],
-            "nav_total": rewards["total_labs"],
-            "nav_xp": rewards["xp"],
-            "nav_level": rewards["level"],
-            "default_lab_id": default_lab,
-        }
-
-    # ---- pages ---------------------------------------------------------
     @app.get("/home", response_class=HTMLResponse)
     def home_page(request: Request):
         ordered = service.catalog.ordered()
         return render(
             request,
             "home.html",
-            featured_labs=ordered[:3],
-            **nav_context("home"),
+            featured_labs=[lab for lab in ordered if lab.order == 1][:3],
+            active_nav="home",
         )
 
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
-        return render(request, "index.html", errors=service.catalog.errors, **roadmap_summary(), **nav_context("road"))
+        summary = roadmap_summary(request)
+        featured = [labs[0] for labs in summary["by_stage"].values() if labs][:4]
+        return render(request, "index.html", errors=service.catalog.errors,
+                      featured_labs=featured, **summary, active_nav="road")
 
     @app.get("/topics/{topic_id}", response_class=HTMLResponse)
     def topic_drawer(request: Request, topic_id: str):
         topic = TOPICS_BY_ID.get(topic_id)
         if topic is None:
             raise HTTPException(status_code=404, detail=f"unknown topic '{topic_id}'")
-        stage_labs = service.catalog.by_stage().get(topic.stage, [])
         return render(
             request,
             "partials/topic_drawer.html",
             topic=topic,
-            status=service.progress.get_topic(topic.id),
-            labs=stage_labs,
-            progress=service.progress.all(),
-            stage_name=STAGES.get(topic.stage, f"Stage {topic.stage}"),
+            status=learner(request).get_topic(topic.id),
+            labs=service.catalog.by_stage()[topic.stage],
+            progress=learner(request).all(),
         )
 
     @app.post("/topics/{topic_id}/status/{status}", response_class=HTMLResponse)
@@ -250,56 +266,88 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             raise HTTPException(status_code=404, detail=f"unknown topic '{topic_id}'")
         if status not in VALID_TOPIC_STATUSES:
             raise HTTPException(status_code=400, detail=f"invalid status '{status}'")
-        service.progress.set_topic(topic.id, status)
-        stage_labs = service.catalog.by_stage().get(topic.stage, [])
-        summary = roadmap_summary()
+        learner(request).set_topic(topic.id, status)
+        topics = learner(request).all_topics()
         return render(
             request,
             "partials/topic_drawer.html",
             topic=topic,
             status=status,
-            labs=stage_labs,
-            progress=summary["progress"],
-            stage_name=STAGES.get(topic.stage, f"Stage {topic.stage}"),
+            labs=service.catalog.by_stage()[topic.stage],
+            progress=learner(request).all(),
             oob=True,
-            topics_done=summary["topics_done"],
-            topics_total=summary["topics_total"],
-            completed=summary["completed"],
-            total=summary["total"],
+            topics_done=sum(topics.get(tid) == "done" for tid in TOPICS_BY_ID),
+            topics_total=len(TOPICS_BY_ID),
         )
+
+    @app.get("/labs", response_class=HTMLResponse)
+    def lab_catalog(request: Request, q: str = "", stage: str = "", status: str = "", preview: str = ""):
+        labels = {"completed": "Passed", "in_progress": "In progress", "not_started": "Not started"}
+        if status and status not in labels:
+            raise HTTPException(status_code=400, detail="unknown progress filter")
+        if stage and (not stage.isdecimal() or len(stage) > 2 or int(stage) not in STAGES):
+            raise HTTPException(status_code=400, detail="unknown stage")
+        stage_id = int(stage) if stage else None
+        labs = service.catalog.ordered()
+        progress = learner(request).all()
+        if status:
+            labs = [lab for lab in labs if progress.get(lab.id, {}).get("status", "not_started") == status]
+        if stage_id is not None:
+            labs = [lab for lab in labs if lab.stage == stage_id]
+        query = q.strip().casefold()
+        if query:
+            labs = [lab for lab in labs if query in " ".join((lab.title, lab.summary, lab.id, *lab.tags)).casefold()]
+        return render(request, "catalog.html", active_nav="catalog", labs=labs, q=q, stage=stage_id,
+                      all_progress=progress, labels=labels, status=status, preview=preview,
+                      enhanced=(HERE / "static/dist/catalog.js").is_file())
+
+    def compose_practice(lab: Lab) -> dict[str, str] | None:
+        if lab.id != "compose-broken-app":
+            return None
+        source = lab.path / "files/app/docker-compose.yml"
+        try:
+            services = yaml.safe_load(source.read_text(encoding="utf-8"))["services"]
+            env = services["api"]["environment"]
+            return {"ports": services["web"]["ports"][0], "bind": env["BIND_ADDR"], "redis": env["REDIS_HOST"]}
+        except (OSError, yaml.YAMLError, KeyError, IndexError, TypeError):
+            return None
+
+    @app.get("/labs/{lab_id}/preview", response_class=HTMLResponse)
+    def lab_preview(request: Request, lab_id: str):
+        lab = service.get_lab(lab_id)
+        return render(request, "preview.html", lab=lab, progress=learner(request).get(lab_id),
+                      practice=compose_practice(lab), active_nav="preview")
 
     @app.get("/labs/{lab_id}", response_class=HTMLResponse)
     def lab_page(request: Request, lab_id: str):
         lab = service.get_lab(lab_id)
-        guide = markdown.render(lab.guide_path.read_text(encoding="utf-8"))
         prev_lab, next_lab = service.catalog.neighbors(lab.id)
-        progress = service.progress.get(lab.id)
+        history = learner(request).all()
         return render(
             request,
             "lab.html",
             lab=lab,
-            guide=guide,
-            progress=progress,
-            all_progress=service.progress.all(),
+            guide=guide_body(lab),
+            practice=compose_practice(lab),
+            progress=history.get(lab.id, {}),
+            all_progress=history,
             ordered_labs=service.catalog.ordered(),
             prev_lab=prev_lab,
             next_lab=next_lab,
-            **nav_context("lab"),
+            active_nav="lab",
         )
 
-    def _linux_context(chapter_id: str) -> dict:
+    def _linux_context(request: Request, chapter_id: str) -> dict:
         chapter = LINUX_BY_ID.get(chapter_id)
         if chapter is None:
             raise HTTPException(status_code=404, detail=f"unknown linux chapter '{chapter_id}'")
-        topic_status = service.progress.all_topics()
+        topic_status = learner(request).all_topics()
         statuses = {c.id: topic_status.get(f"linux:{c.id}", "todo") for c in LINUX_CHAPTERS}
-        done_count = sum(1 for st in statuses.values() if st == "done")
-        idx = next(i for i, c in enumerate(LINUX_CHAPTERS) if c.id == chapter.id)
+        done_count = sum(st == "done" for st in statuses.values())
+        idx = LINUX_CHAPTERS.index(chapter)
         prev_ch = LINUX_CHAPTERS[idx - 1] if idx > 0 else None
         next_ch = LINUX_CHAPTERS[idx + 1] if idx + 1 < len(LINUX_CHAPTERS) else None
-        linked_lab = service.catalog.get(chapter.lab_id) or service.catalog.ordered()[0]
-        lab_guide = markdown.render(linked_lab.guide_path.read_text(encoding="utf-8"))
-        lab_progress = service.progress.get(linked_lab.id)
+        linked_lab = service.get_lab(chapter.lab_id)
         return {
             "phases": LINUX_PHASES,
             "chapters": LINUX_CHAPTERS,
@@ -311,35 +359,37 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             "prev_chapter": prev_ch,
             "next_chapter": next_ch,
             "lab": linked_lab,
-            "lab_guide": lab_guide,
-            "progress": lab_progress,
+            "guide": guide_body(linked_lab),
+            "progress": learner(request).get(linked_lab.id),
+            "topic_status": topic_status,
             "cmd_categories": CMD_CATEGORIES,
             "linux_commands": LINUX_COMMANDS,
         }
 
     @app.get("/roadmaps/linux", response_class=HTMLResponse)
     def linux_roadmap_page(request: Request):
-        topic_status = service.progress.all_topics()
+        topic_status = learner(request).all_topics()
         statuses = {c.id: topic_status.get(f"linux:{c.id}", "todo") for c in LINUX_CHAPTERS}
-        done_count = sum(1 for st in statuses.values() if st == "done")
+        done_count = sum(st == "done" for st in statuses.values())
         return render(
             request,
             "linux_roadmap.html",
             phases=LINUX_PHASES,
             chapters=LINUX_CHAPTERS,
             statuses=statuses,
+            topic_status=topic_status,
             done_count=done_count,
             total_chapters=len(LINUX_CHAPTERS),
-            **nav_context("linux_road"),
+            active_nav="linux_road",
         )
 
     @app.get("/linux", response_class=HTMLResponse)
     def linux_index(request: Request):
-        return render(request, "linux.html", **_linux_context(LINUX_CHAPTERS[0].id), **nav_context("linux"))
+        return linux_chapter(request, LINUX_CHAPTERS[0].id)
 
     @app.get("/linux/{chapter_id}", response_class=HTMLResponse)
     def linux_chapter(request: Request, chapter_id: str):
-        return render(request, "linux.html", **_linux_context(chapter_id), **nav_context("linux"))
+        return render(request, "linux.html", **_linux_context(request, chapter_id), active_nav="linux")
 
     @app.post("/linux/{chapter_id}/status/{status}", response_class=HTMLResponse)
     def linux_chapter_status(request: Request, chapter_id: str, status: str):
@@ -347,15 +397,14 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             raise HTTPException(status_code=404, detail=f"unknown linux chapter '{chapter_id}'")
         if status not in VALID_TOPIC_STATUSES:
             raise HTTPException(status_code=400, detail=f"invalid status '{status}'")
-        service.progress.set_topic(f"linux:{chapter_id}", status)
-        return render(request, "linux.html", **_linux_context(chapter_id), **nav_context("linux"))
+        learner(request).set_topic(f"linux:{chapter_id}", status)
+        return linux_chapter(request, chapter_id)
 
-    # ---- authentication (sign up, login, logout, account) --------------
     @app.get("/signup", response_class=HTMLResponse)
     def signup_page(request: Request):
-        if current_user(request):
+        if learner(request).user:
             return RedirectResponse(url="/account", status_code=303)
-        return render(request, "signup.html", error="", form={}, **nav_context("auth"))
+        return render(request, "signup.html", error="", form={}, active_nav="auth")
 
     @app.post("/signup", response_class=HTMLResponse)
     async def signup_submit(request: Request):
@@ -364,12 +413,12 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         password, confirm = form.get("password", ""), form.get("confirm", "")
         if password != confirm:
             return render(request, "signup.html", error="Passwords do not match.",
-                          form={"name": name, "email": email}, **nav_context("auth"))
+                          form={"name": name, "email": email}, active_nav="auth")
         try:
             user = service.progress.create_user(email, name, password)
         except ValueError as exc:
             return render(request, "signup.html", error=str(exc),
-                          form={"name": name, "email": email}, **nav_context("auth"))
+                          form={"name": name, "email": email}, active_nav="auth")
         token = service.progress.create_session(user["id"])
         resp = RedirectResponse(url="/rewards", status_code=303)
         resp.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", max_age=30 * 86400)
@@ -377,9 +426,9 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
     @app.get("/login", response_class=HTMLResponse)
     def login_page(request: Request):
-        if current_user(request):
+        if learner(request).user:
             return RedirectResponse(url="/account", status_code=303)
-        return render(request, "login.html", error="", email="", **nav_context("auth"))
+        return render(request, "login.html", error="", email="", active_nav="auth")
 
     @app.post("/login", response_class=HTMLResponse)
     async def login_submit(request: Request):
@@ -388,7 +437,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         user = service.progress.authenticate(email, password)
         if user is None:
             return render(request, "login.html", error="Invalid email or password.",
-                          email=email, **nav_context("auth"))
+                          email=email, active_nav="auth")
         token = service.progress.create_session(user["id"])
         resp = RedirectResponse(url="/", status_code=303)
         resp.set_cookie(SESSION_COOKIE, token, httponly=True, samesite="lax", max_age=30 * 86400)
@@ -401,135 +450,93 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         resp.delete_cookie(SESSION_COOKIE)
         return resp
 
+    def exam_progress(topics: dict[str, str], history: dict) -> dict:
+        return {
+            exam.id: {
+                "objectives": exam.completed_objectives(topics),
+                "domains": {d.id for d in exam.domains if topics.get(f"exam:{exam.id}:{d.id}") == "done"},
+                "lab_status": history.get(exam.lab_id, {}).get("status", "not_started"),
+            }
+            for exam in EXAM_TRACKS
+        }
+
     @app.get("/account", response_class=HTMLResponse)
     def account_page(request: Request):
-        user = current_user(request)
-        if user is None:
+        profile = learner(request)
+        if profile.user is None:
             return RedirectResponse(url="/login", status_code=303)
-        topic_status = service.progress.all_topics()
-        all_progress = service.progress.all()
+        topic_status = profile.all_topics()
+        all_progress = profile.all()
         linux_done = sum(1 for ch in LINUX_CHAPTERS if topic_status.get(f"linux:{ch.id}") == "done")
         topics_done = sum(1 for tid in TOPICS_BY_ID if topic_status.get(tid) == "done")
-        initials = "".join(part[0].upper() for part in user["name"].split()[:2]) or "DL"
-        exam_tracks = []
-        for tr in EXAM_TRACKS:
-            dom_done = sum(1 for d in tr.domains if topic_status.get(f"exam:{tr.id}:{d.id}") == "done")
-            obj_done = sum(
-                1
-                for gi, dom in enumerate(tr.domains)
-                for ii in range(len(dom.objectives))
-                if topic_status.get(f"examobj:{tr.id}:{gi}.{ii}") == "done"
-            )
-            lab_state = all_progress.get(tr.lab_id, {}).get("status", "not_started")
-            exam_tracks.append({
-                "id": tr.id,
-                "code": tr.code,
-                "title": tr.title,
-                "lab_id": tr.lab_id,
-                "domains_done": dom_done,
-                "domains_total": len(tr.domains),
-                "obj_done": obj_done,
-                "obj_total": tr.total_objectives,
-                "obj_pct": round(100 * obj_done / tr.total_objectives) if tr.total_objectives else 0,
-                "lab_status": lab_state,
-            })
-        exams_passed = sum(1 for et in exam_tracks if et["lab_status"] == "completed")
+        tracks = exam_progress(topic_status, all_progress)
         return render(
             request,
             "account.html",
-            user=user,
-            initials=initials,
-            role=service.progress.get_setting("role", "DevOps & Linux Engineer"),
-            bio=service.progress.get_setting("bio", "Learning DevOps hands-on with local VirtualBox labs."),
+            user=profile.user,
+            role=profile.get_setting("role", "DevOps & Linux Engineer"),
+            bio=profile.get_setting("bio", "Learning DevOps hands-on with local VirtualBox labs."),
             linux_done=linux_done,
             linux_total=len(LINUX_CHAPTERS),
             topics_done=topics_done,
             topics_total=len(TOPICS_BY_ID),
-            exam_tracks=exam_tracks,
-            exams_passed=exams_passed,
-            rewards=_rewards_summary(),
-            **nav_context("auth"),
+            exams=EXAM_TRACKS,
+            track_progress=tracks,
+            exams_passed=sum(t["lab_status"] == "completed" for t in tracks.values()),
+            all_progress=all_progress,
+            topic_status=topic_status,
+            active_nav="auth",
         )
 
     @app.post("/account/profile")
     async def account_update_profile(request: Request):
-        user = current_user(request)
-        if user is None:
+        profile = learner(request)
+        if profile.user is None:
             return RedirectResponse(url="/login", status_code=303)
         form = await read_form(request)
         role = form.get("role", "").strip()[:60] or "DevOps & Linux Engineer"
         bio = form.get("bio", "").strip()[:180]
-        service.progress.set_setting("role", role)
-        service.progress.set_setting("bio", bio)
+        profile.set_setting("role", role)
+        profile.set_setting("bio", bio)
         return RedirectResponse(url="/account", status_code=303)
 
-    def _exam_context(exam_id: str) -> dict:
+    def _exam_context(request: Request, exam_id: str) -> dict:
         exam = EXAMS_BY_ID.get(exam_id)
         if exam is None:
             raise HTTPException(status_code=404, detail=f"unknown exam '{exam_id}'")
-        topic_status = service.progress.all_topics()
-        all_progress = service.progress.all()
-        domain_statuses = {
-            d.id: topic_status.get(f"exam:{exam.id}:{d.id}", "todo") for d in exam.domains
-        }
-        obj_done: dict[str, bool] = {}
-        for gi, dom in enumerate(exam.domains):
-            for ii in range(len(dom.objectives)):
-                key = f"{gi}.{ii}"
-                obj_done[key] = topic_status.get(f"examobj:{exam.id}:{key}") == "done"
-        obj_done_count = sum(1 for v in obj_done.values() if v)
-        obj_total_count = len(obj_done)
-
-        track_progress = {}
-        for tr in EXAM_TRACKS:
-            done_d = sum(1 for d in tr.domains if topic_status.get(f"exam:{tr.id}:{d.id}") == "done")
-            tr_obj_done = sum(
-                1
-                for gi, dom in enumerate(tr.domains)
-                for ii in range(len(dom.objectives))
-                if topic_status.get(f"examobj:{tr.id}:{gi}.{ii}") == "done"
-            )
-            lab_done = all_progress.get(tr.lab_id, {}).get("status") == "completed"
-            track_progress[tr.id] = {
-                "done": done_d,
-                "total": len(tr.domains),
-                "obj_done": tr_obj_done,
-                "obj_total": tr.total_objectives,
-                "lab_done": lab_done,
-            }
-        lab = service.catalog.get(exam.lab_id) or service.catalog.ordered()[0]
-        lab_guide = markdown.render(lab.guide_path.read_text(encoding="utf-8"))
-        related = [service.catalog.get(lid) for lid in exam.related_labs if service.catalog.get(lid)]
+        profile = learner(request)
+        topic_status = profile.all_topics()
+        all_progress = profile.all()
+        tracks = exam_progress(topic_status, all_progress)
+        lab = service.get_lab(exam.lab_id)
         return {
             "exams": EXAM_TRACKS,
             "exam": exam,
-            "domain_statuses": domain_statuses,
-            "obj_done": obj_done,
-            "obj_done_count": obj_done_count,
-            "obj_total_count": obj_total_count,
-            "track_progress": track_progress,
+            "track_progress": tracks,
+            "obj_done": tracks[exam.id]["objectives"],
             "lab": lab,
-            "lab_guide": lab_guide,
-            "progress": service.progress.get(lab.id),
-            "related_labs": related,
+            "progress": all_progress.get(lab.id, {}),
+            "related_labs": [item for lid in exam.related_labs if (item := service.catalog.get(lid))],
             "all_progress": all_progress,
+            "topic_status": topic_status,
         }
 
     @app.get("/certifications", response_class=HTMLResponse)
     def certifications_index(request: Request):
-        return render(request, "certifications.html", **_exam_context(EXAM_TRACKS[0].id), **nav_context("certs"))
+        return certifications_page(request, EXAM_TRACKS[0].id)
 
     @app.get("/certifications/{exam_id}", response_class=HTMLResponse)
     def certifications_page(request: Request, exam_id: str):
-        return render(request, "certifications.html", **_exam_context(exam_id), **nav_context("certs"))
+        return render(request, "certifications.html", **_exam_context(request, exam_id), active_nav="certs")
 
     @app.get("/exams", response_class=HTMLResponse)
     def exams_index(request: Request):
-        return render(request, "exams.html", **_exam_context(EXAM_TRACKS[0].id), **nav_context("exams"))
+        return exam_page(request, EXAM_TRACKS[0].id)
 
     @app.get("/exams/{exam_id}", response_class=HTMLResponse)
     def exam_page(request: Request, exam_id: str):
-        return render(request, "exams.html", **_exam_context(exam_id), **nav_context("exams"))
+        context = _exam_context(request, exam_id)
+        return render(request, "exams.html", guide=guide_body(context["lab"]), **context, active_nav="exams")
 
     @app.post("/exams/{exam_id}/objectives/{group_idx}/{item_idx}", response_class=HTMLResponse)
     def exam_objective_toggle(request: Request, exam_id: str, group_idx: int, item_idx: int):
@@ -540,15 +547,12 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         if not (0 <= item_idx < len(dom.objectives)):
             raise HTTPException(status_code=404, detail="unknown objective")
         key = f"examobj:{exam_id}:{group_idx}.{item_idx}"
-        cur = service.progress.get_topic(key)
-        service.progress.set_topic(key, "todo" if cur == "done" else "done")
-        # Auto-sync domain mastered status if all objectives in this domain are checked
-        all_checked = all(
-            service.progress.get_topic(f"examobj:{exam_id}:{group_idx}.{i}") == "done"
-            for i in range(len(dom.objectives))
-        )
-        service.progress.set_topic(f"exam:{exam_id}:{dom.id}", "done" if all_checked else "todo")
-        return render(request, "partials/exam_checklist.html", **_exam_context(exam_id))
+        profile = learner(request)
+        profile.set_topic(key, "todo" if profile.get_topic(key) == "done" else "done")
+        done = exam.completed_objectives(profile.all_topics())
+        all_checked = all(f"{group_idx}.{i}" in done for i in range(len(dom.objectives)))
+        profile.set_topic(f"exam:{exam_id}:{dom.id}", "done" if all_checked else "todo")
+        return render(request, "partials/exam_checklist.html", oob=True, exam=exam, obj_done=done)
 
     @app.post("/exams/{exam_id}/domains/{domain_id}/status/{status}", response_class=HTMLResponse)
     def exam_domain_status(request: Request, exam_id: str, domain_id: str, status: str):
@@ -557,56 +561,56 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             raise HTTPException(status_code=404, detail="unknown exam or domain")
         if status not in VALID_TOPIC_STATUSES:
             raise HTTPException(status_code=400, detail=f"invalid status '{status}'")
-        service.progress.set_topic(f"exam:{exam_id}:{domain_id}", status)
-        return render(request, "exams.html", **_exam_context(exam_id), **nav_context("exams"))
+        learner(request).set_topic(f"exam:{exam_id}:{domain_id}", status)
+        return exam_page(request, exam_id)
 
-    def _learner_cert_name(user: dict | None) -> str:
-        if user is None:
+    def _learner_cert_name(request: Request) -> str:
+        profile = learner(request)
+        if profile.user is None:
             return "DevOps Learner"
-        return service.progress.get_setting(f"user:{user['id']}:cert_name", user["name"])
+        return profile.get_setting("cert_name", profile.user["name"])
 
     @app.get("/rewards", response_class=HTMLResponse)
     def rewards_page(request: Request):
-        user = current_user(request)
         return render(
             request,
             "rewards.html",
-            rewards=_rewards_summary(),
-            learner_name=_learner_cert_name(user),
-            **nav_context("rewards"),
+            learner_name=_learner_cert_name(request),
+            active_nav="rewards",
         )
 
     @app.post("/rewards/profile")
     async def rewards_set_name(request: Request):
-        user = current_user(request)
+        user = learner(request).user
         if user is None:
             return RedirectResponse(url="/login", status_code=303)
         form = await read_form(request)
         cleaned = form.get("name", "").strip()[:80] or user["name"]
-        service.progress.set_setting(f"user:{user['id']}:cert_name", cleaned)
+        learner(request).set_setting("cert_name", cleaned)
         return RedirectResponse(url="/rewards", status_code=303)
 
     @app.get("/rewards/certificate/{cert_id}", response_class=HTMLResponse)
     def certificate_page(request: Request, cert_id: str):
-        rewards = _rewards_summary()
+        profile = learner(request)
+        history = profile.all()
+        rewards = compute_rewards(service.catalog.ordered(), history, profile.all_topics())
         cert = next((c for c in rewards["certificates"] if c["id"] == cert_id), None)
         if cert is None:
             raise HTTPException(status_code=404, detail=f"unknown certificate '{cert_id}'")
-        user = current_user(request)
         return render(
             request,
             "certificate.html",
             cert=cert,
+            all_progress=history,
             rewards=rewards,
-            learner_name=_learner_cert_name(user),
-            **nav_context("rewards"),
+            learner_name=_learner_cert_name(request),
+            active_nav="rewards",
         )
 
     @app.get("/preflight", response_class=HTMLResponse)
     def preflight_page(request: Request):
-        return render(request, "preflight.html", **nav_context("preflight"))
+        return render(request, "preflight.html", active_nav="preflight")
 
-    # ---- htmx partials -------------------------------------------------
     @app.get("/labs/{lab_id}/status", response_class=HTMLResponse)
     def status_partial(request: Request, lab_id: str):
         lab = service.get_lab(lab_id)
@@ -615,30 +619,26 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     @app.post("/labs/{lab_id}/actions/{action}", response_class=HTMLResponse)
     def action_partial(request: Request, lab_id: str, action: str):
         lab = service.get_lab(lab_id)
-        job = service.submit(lab, action)
+        job = service.submit(lab, action, learner(request))
         return render(request, "partials/job.html", trigger=True, lab=lab, job=job)
 
     @app.get("/labs/{lab_id}/job", response_class=HTMLResponse)
     def job_partial(request: Request, lab_id: str):
         lab = service.get_lab(lab_id)
         job = service.jobs.latest(lab.id)
-        # When a job has finished, tell the page to refresh the status/buttons.
         return render(request, "partials/job.html", trigger=bool(job and job.done), lab=lab, job=job)
 
     @app.post("/labs/{lab_id}/check", response_class=HTMLResponse)
     async def check_partial(request: Request, lab_id: str):
         lab = service.get_lab(lab_id)
-        result = await run_in_threadpool(service.run_check, lab)
-        row = service.progress.get(lab.id)
-        earned_xp = lab_xp(lab) if result.passed else 0
-        first_try = result.passed and int(row.get("attempts", 0)) == 1
+        result, completion = await run_in_threadpool(service.run_check, lab, learner(request))
         return render(
             request,
             "partials/check.html",
             lab=lab,
             result=result,
-            earned_xp=earned_xp,
-            first_try_bonus=FIRST_TRY_BONUS if first_try else 0,
+            earned_xp=lab_xp(lab) if completion else 0,
+            first_try_bonus=FIRST_TRY_BONUS if completion == 1 else 0,
         )
 
     @app.get("/labs/{lab_id}/vscode", response_class=HTMLResponse)
@@ -662,7 +662,6 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         vm_running = service.runtime.state(lab) == RUNNING
         return render(request, "partials/vscode.html", lab=lab, vm_running=vm_running, session=session)
 
-    # ---- DevOps & Monitoring tools installer ---------------------------
     def _tools_context(lab: Lab) -> dict:
         states = service.tools.states_for(lab.id)
         return {
@@ -686,7 +685,6 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         service.tools.install(lab, tool)
         return render(request, "partials/tools.html", **_tools_context(lab))
 
-    # ---- Extra Browser Run View (SSH port-forwarded iframe) ------------
     def _browser_presets(lab: Lab) -> list[dict]:
         presets: list[dict] = []
         seen: set[int] = set()
@@ -733,9 +731,9 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     @app.get("/preflight/results", response_class=HTMLResponse)
     async def preflight_partial(request: Request):
         report = await run_in_threadpool(run_preflight, settings.data_dir, settings.vagrant_bin)
-        return render(request, "partials/preflight_items.html", report=report)
+        return render(request, "partials/preflight_items.html", report=report,
+                      has_practice=service.catalog.get("compose-broken-app") is not None)
 
-    # ---- terminal ------------------------------------------------------
     @app.websocket("/ws/labs/{lab_id}/terminal")
     async def terminal(ws: WebSocket, lab_id: str, cols: int = 100, rows: int = 30):
         lab = service.catalog.get(lab_id)
@@ -744,16 +742,16 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             return
         await bridge(ws, lab, service.runtime, cols=cols, rows=rows)
 
-    # ---- JSON API (for a future CLI and automation) -----------------------
     @app.get("/api/health")
     def api_health():
         return {"status": "ok", "version": __version__, "labs": len(service.catalog.labs),
                 "lab_errors": service.catalog.errors}
 
     @app.get("/api/roadmap")
-    def api_roadmap():
-        summary = roadmap_summary()
+    def api_roadmap(request: Request):
+        summary = roadmap_summary(request)
         return {
+            "next_lab_id": summary["next_lab"].id if summary["next_lab"] else None,
             "labs_completed": summary["completed"],
             "labs_total": summary["total"],
             "topics_done": summary["topics_done"],
@@ -768,7 +766,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
                         for t in node.topics
                     ],
                     "labs": [
-                        {**lab.to_dict(), "progress": summary["progress"].get(lab.id, {}).get("status", "not_started")}
+                        {**lab.to_dict(), "progress": summary["all_progress"].get(lab.id, {}).get("status", "not_started")}
                         for lab in summary["by_stage"].get(node.stage, [])
                     ],
                 }
@@ -777,8 +775,8 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         }
 
     @app.get("/api/linux")
-    def api_linux():
-        topic_status = service.progress.all_topics()
+    def api_linux(request: Request):
+        topic_status = learner(request).all_topics()
         return {
             "total": len(LINUX_CHAPTERS),
             "done": sum(1 for c in LINUX_CHAPTERS if topic_status.get(f"linux:{c.id}") == "done"),
@@ -797,18 +795,32 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         }
 
     @app.get("/api/labs")
-    def api_labs():
-        progress = service.progress.all()
+    def api_labs(request: Request):
+        progress = learner(request).all()
         return [{**lab.to_dict(), "progress": progress.get(lab.id, {}).get("status", "not_started")}
                 for lab in service.catalog.labs.values()]
+
+    @app.get("/api/labs/{lab_id}")
+    def api_lab(request: Request, lab_id: str):
+        lab = service.get_lab(lab_id)
+        row = learner(request).get(lab.id)
+        return {
+            **lab.to_dict(),
+            "guide": lab.guide_path.read_text(encoding="utf-8"),
+            "hints": lab.hints,
+            "forwarded_ports": lab.forwarded_ports,
+            "progress": row["status"],
+            "attempts": row["attempts"],
+            "last_result": row["last_result"],
+        }
 
     @app.get("/api/labs/{lab_id}/status")
     def api_status(lab_id: str):
         return service.status(service.get_lab(lab_id))
 
     @app.post("/api/labs/{lab_id}/actions/{action}")
-    def api_action(lab_id: str, action: str):
-        job = service.submit(service.get_lab(lab_id), action)
+    def api_action(request: Request, lab_id: str, action: str):
+        job = service.submit(service.get_lab(lab_id), action, learner(request))
         return JSONResponse(job.to_dict(), status_code=202)
 
     @app.get("/api/labs/{lab_id}/job")
@@ -819,8 +831,9 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         return job.to_dict()
 
     @app.post("/api/labs/{lab_id}/check")
-    async def api_check(lab_id: str):
-        return (await run_in_threadpool(service.run_check, service.get_lab(lab_id))).to_dict()
+    async def api_check(request: Request, lab_id: str):
+        result, _ = await run_in_threadpool(service.run_check, service.get_lab(lab_id), learner(request))
+        return result.to_dict()
 
     @app.get("/api/labs/{lab_id}/vscode")
     def api_vscode(lab_id: str):
@@ -831,13 +844,14 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         return [t.to_dict() for t in DEVOPS_TOOLS]
 
     @app.get("/api/rewards")
-    def api_rewards():
-        return _rewards_summary()
+    def api_rewards(request: Request):
+        profile = learner(request)
+        return compute_rewards(service.catalog.ordered(), profile.all(), profile.all_topics())
 
     @app.get("/api/exams")
-    def api_exams():
-        topic_status = service.progress.all_topics()
-        all_progress = service.progress.all()
+    def api_exams(request: Request):
+        topic_status = learner(request).all_topics()
+        all_progress = learner(request).all()
         return [
             {
                 **tr.to_dict(),
@@ -849,7 +863,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
 
     @app.get("/api/me")
     def api_me(request: Request):
-        user = current_user(request)
+        user = learner(request).user
         return {"authenticated": user is not None, "user": user}
 
     @app.get("/api/preflight")

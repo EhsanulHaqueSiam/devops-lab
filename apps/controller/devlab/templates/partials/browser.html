@@ -1,43 +1,30 @@
-<div class="browser-bar">
-  <form class="browser-form" hx-post="/labs/{{ lab.id }}/browser/open" hx-target="#browser-pane" hx-swap="innerHTML">
-    <label class="small" style="color:var(--tdim)">VM Port</label>
-    <input type="number" name="port" min="1" max="65535" value="{{ preview.vm_port if preview else (presets[0].port if presets else 8080) }}" class="browser-port">
-    <input type="text" name="path" value="{{ preview.path if preview else '/' }}" class="browser-path" placeholder="/">
-    <button type="submit" class="btn go small" {% if not vm_running %}disabled{% endif %}>Open</button>
-  </form>
+<form class="console-controls" hx-post="/labs/{{ lab.id }}/browser/open" hx-target="#browser-pane">
+  <label for="vm-port">VM port</label>
+  <input id="vm-port" type="number" name="port" min="1" max="65535" value="{{ preview.vm_port if preview else (presets[0].port if presets else 8080) }}" required>
+  <input aria-label="URL path" type="text" name="path" value="{{ preview.path if preview else '/' }}" placeholder="/" autocomplete="off" spellcheck="false">
+  <button type="submit" class="btn primary" {% if not vm_running %}disabled{% endif %}>Open</button>
   {% if preview and preview.url %}
-  <div style="margin-left:auto;display:inline-flex;gap:6px">
-    <button type="button" class="btn small" onclick="var f=document.getElementById('browser-frame');if(f)f.src=f.src;">↻ Reload</button>
-    <a class="btn small" href="{{ preview.url }}" target="_blank" rel="noopener">New tab ↗</a>
-  </div>
+  <button type="button" class="ghost" id="browser-reload">Reload</button>
+  <a href="{{ preview.url }}" target="_blank" rel="noopener">New tab</a>
   {% endif %}
-</div>
-
+</form>
 <div class="browser-presets">
   {% for p in presets %}
-  <button type="button" class="btn small"
-          hx-post="/labs/{{ lab.id }}/browser/open"
+  <button type="button" hx-post="/labs/{{ lab.id }}/browser/open"
           hx-vals='{{ {"port": p.port, "path": p.path} | tojson }}'
-          hx-target="#browser-pane" hx-swap="innerHTML"
-          {% if not vm_running %}disabled{% endif %}>{{ p.label }}</button>
+          hx-target="#browser-pane" {% if not vm_running %}disabled{% endif %}>{{ p.label }}</button>
   {% endfor %}
 </div>
-
-{% if preview and preview.error %}
-<div class="vscode-empty">
-  <h3>Browser View</h3>
-  <div class="alert fail" style="max-width:440px">{{ preview.error }}</div>
-</div>
-{% elif preview and preview.url %}
-<iframe id="browser-frame" class="vscode-frame" style="background:#ffffff" src="{{ preview.url }}" title="VM port {{ preview.vm_port }} preview"></iframe>
+{% if preview and preview.url and not preview.error %}
+<iframe id="browser-frame" class="console-frame" src="{{ preview.url }}" title="VM port {{ preview.vm_port }} preview"></iframe>
 {% else %}
-<div class="vscode-empty">
-  <h3>VM Browser Run View</h3>
-  <p>Preview any web app or monitoring dashboard running inside <code>{{ lab.id }}</code> (Nginx, Flask/Node APIs, Prometheus <code>:9090</code>, Grafana <code>:3001</code>, cAdvisor <code>:8086</code>, Gitea <code>:3000</code>) over an automatic SSH tunnel.</p>
-  {% if not vm_running %}
-  <p class="small" style="color:var(--tdim)">Start the lab VM first using <strong>Start lab</strong> above.</p>
+<div class="workspace-empty">
+  <h2>Preview a service</h2>
+  {% if preview and preview.error %}<p role="alert">{{ preview.error }}</p>{% endif %}
+  {% if vm_running %}
+    <p>Choose a service or enter its port to preview it through an SSH tunnel.</p>
   {% else %}
-  <p class="small" style="color:var(--tdim)">Pick a preset above or enter any port listening inside the VM and click <strong>Open</strong>.</p>
+    <p>Start the lab VM to preview a service here.</p>
   {% endif %}
 </div>
 {% endif %}

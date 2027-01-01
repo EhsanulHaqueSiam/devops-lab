@@ -1,216 +1,72 @@
-{% extends "base.html" %}
-{% block title %}{{ exam.code }} · Exams &amp; Certification · DevOps Lab{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ asset('xterm_css') }}">{% endblock %}
-{% block main_class %}body{% endblock %}
-{% block content %}
-<nav class="rail" aria-label="Certification tracks">
-  <div style="margin:0 8px 10px"><a class="small" href="/certifications/{{ exam.id }}">← Exams &amp; Certs Overview</a></div>
-  <h2>Exams &amp; Certs</h2>
-  <ol>
-    {% for tr in exams %}
-    {% set tp = track_progress[tr.id] %}
-    <li>
-      <a href="/exams/{{ tr.id }}" class="{{ 'on' if tr.id == exam.id else '' }}" {% if tr.id == exam.id %}aria-current="page"{% endif %}>
-        <span class="no">{{ loop.index }}</span>
-        <span>
-          <strong>{{ tr.code }}</strong>
-          <div class="small muted" style="font-size:11.5px">{{ tp.done }}/{{ tp.total }} domains</div>
-        </span>
-        {% if tp.lab_done %}
-        <span class="st ok">Passed</span>
-        {% else %}
-        <em class="st pro">Mock</em>
-        {% endif %}
-      </a>
-    </li>
-    {% endfor %}
-  </ol>
+{% extends "workbench.html" %}
+{% set workspace_title = exam.code ~ ' practice exam' %}
+{% set index_label = 'Exam tracks' %}
+{% set guide_key = 'mock' %}
 
+{% block lesson_index %}
+  <a href="/certifications/{{ exam.id }}">{{ exam.code }} checklist {{ icon('next', 15) }}</a>
+  {% for tr in exams %}
+  {% set tp = track_progress[tr.id] %}
+  <a href="/exams/{{ tr.id }}" {% if tr.id == exam.id %}aria-current="page"{% endif %}>
+    {{ tr.code }} <small>{{ tp.domains | length }}/{{ tr.domains | length }} domains{% if tp.lab_status == 'completed' %} · Passed{% endif %}</small>
+  </a>
+  {% endfor %}
   {% if related_labs %}
-  <div class="rail-phase">Warm-up Practice Labs</div>
-  <ol>
-    {% for rl in related_labs %}
-    {% set rdone = all_progress.get(rl.id, {}).get('status') == 'completed' %}
-    <li>
-      <a href="/labs/{{ rl.id }}" title="{{ rl.title }}">
-        <span class="no">•</span>
-        <span style="font-size:13px">{{ rl.title }}</span>
-        {% if rdone %}<span class="st ok">Done</span>{% endif %}
-      </a>
-    </li>
+    <h3>Warm-up labs</h3>
+    {% for item in related_labs %}
+    <a href="/labs/{{ item.id }}">
+      {{ item.title }}
+      {% if all_progress.get(item.id, {}).get('status') == 'completed' %}<small>Passed</small>{% endif %}
+    </a>
     {% endfor %}
-  </ol>
   {% endif %}
+{% endblock %}
 
-  <p class="note">Independent study guides &amp; hands-on mock labs aligned to public <strong>RHCSA</strong>, <strong>RHCE</strong>, and <strong>CKA</strong> domains (not official vendor exams or dumps).</p>
-</nav>
+{% block lesson_tabs %}
+  {{ tab('study', 'Study', first=true) }}
+  {{ tab('mock', 'Practice lab') }}
+{% endblock %}
 
-<section class="guide" aria-live="polite">
-  <div class="gt" role="tablist">
-    <button type="button" role="tab" class="pane-tab on" data-tab="study">Study Guide</button>
-    <button type="button" role="tab" class="pane-tab" data-tab="mock">Mock Exam Lab</button>
-    <button type="button" role="tab" class="pane-tab" data-tab="checks">
-      Checks
-      <span id="checks-tab-badge" class="tab-count">{% if progress.last_result and progress.last_result.checks %}{{ progress.last_result.checks | selectattr('passed') | list | length }}/{{ progress.last_result.checks | length }}{% endif %}</span>
-    </button>
-    {% if lab.hints %}
-    <button type="button" role="tab" class="pane-tab" data-tab="hints">Hints ({{ lab.hints | length }})</button>
-    {% endif %}
-    <button type="button" role="tab" class="pane-tab" data-tab="tools"
-            hx-get="/labs/{{ lab.id }}/tools" hx-target="#tools-panel" hx-swap="innerHTML">Tools</button>
-    <button type="button" role="tab" class="pane-tab" data-tab="logs">Logs</button>
-  </div>
-
-  <div class="tab-panel active" data-panel="study">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-      <span class="plan-chip">{{ exam.code }}</span>
-      <span class="small muted">{{ exam.vendor_area }}</span>
-    </div>
-    <h1>{{ exam.title }}</h1>
-    <p class="meta">{{ exam.duration }} · {{ exam.format_note }}</p>
-    <p style="max-width:64ch;margin:0 0 14px">{{ exam.summary }}</p>
-
-    {% if exam.facts %}
-    <div class="fx" style="max-width:66ch">
-      {% for label, val in exam.facts %}
-      <div><b>{{ label }}</b>{{ val }}</div>
-      {% endfor %}
-    </div>
-    {% endif %}
-    {% if exam.note %}
-    <div class="nt" style="max-width:66ch;margin-bottom:16px">{{ exam.note }}</div>
-    {% endif %}
-
-    <h2>Exam Domains &amp; Study Checklist</h2>
-    {% for d in exam.domains %}
-    {% set dst = domain_statuses[d.id] %}
-    <div class="panel" style="max-width:66ch;margin-bottom:12px;padding:14px 16px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <strong>{{ d.title }}</strong>
-        <div style="display:inline-flex;gap:5px;align-items:center">
-          {% if d.weight %}<span class="cmd-badge">{{ d.weight }}</span>{% endif %}
-          <form method="post" action="/exams/{{ exam.id }}/domains/{{ d.id }}/status/{{ 'todo' if dst == 'done' else 'done' }}" style="display:inline">
-            <button type="submit" class="ghost" style="padding:2px 8px;font-size:12px;{{ 'border-color:var(--ok);color:var(--ok);font-weight:600' if dst == 'done' else '' }}">
-              {{ '✓ Mastered' if dst == 'done' else 'Mark Done' }}
-            </button>
-          </form>
-        </div>
-      </div>
-      <p class="small muted" style="margin:6px 0 8px">{{ d.summary }}</p>
-      <div class="skill-tags" style="margin-bottom:8px">
-        {% for obj in d.objectives %}<code>{{ obj }}</code>{% endfor %}
-      </div>
+{% block lesson_panels %}
+<div role="tabpanel" id="study-pane" aria-labelledby="tab-study" tabindex="0">
+  <h2>{{ exam.title }}</h2>
+  <p class="muted small">{{ exam.duration }} · {{ exam.format_note }}</p>
+  <p>{{ exam.summary }}</p>
+  <a href="/certifications/{{ exam.id }}">Open {{ exam.code }} checklist {{ icon('next', 15) }}</a>
+  {% if exam.facts %}
+  <dl class="exam-facts">
+    {% for label, val in exam.facts %}
+    <dt>{{ label }}</dt>
+    <dd>{{ val }}</dd>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {% if exam.note %}<p class="small muted">{{ exam.note }}</p>{% endif %}
+  <h2>Exam domains</h2>
+  {% for d in exam.domains %}
+    {% set mastered = d.id in track_progress[exam.id].domains %}
+    <section class="exam-domain" id="domain-{{ d.id }}">
+      <h3>{{ d.title }} {% if d.weight %}<small>{{ d.weight }}</small>{% endif %}</h3>
+      <p>{{ d.summary }}</p>
+      <ul>{% for obj in d.objectives %}<li>{{ obj }}</li>{% endfor %}</ul>
       <div class="markdown">
         {% for cmd, desc in d.commands %}
-        <div class="small muted" style="margin-top:6px">{{ desc }}</div>
+        <p class="small muted">{{ desc }}</p>
         <pre><code class="language-bash">{{ cmd }}</code></pre>
         {% endfor %}
       </div>
-    </div>
-    {% endfor %}
-
-    <h2>Exam-Day Speed Tips</h2>
-    <ul style="max-width:64ch;padding-left:20px">
-      {% for tip in exam.tips %}
-      <li style="margin:6px 0">{{ inline_md(tip) | safe if inline_md is defined else tip }}</li>
-      {% endfor %}
-    </ul>
-  </div>
-
-  <div class="tab-panel" data-panel="mock">
-    <h1>{{ lab.title }}</h1>
-    <p class="meta">{{ exam.code }} Mock · 1 VM · {{ (lab.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ lab.estimated_minutes }} min
-      {% if progress.status == 'completed' %} · <strong style="color:var(--ok)">Passed</strong>{% endif %}
-    </p>
-    <div class="markdown">{{ lab_guide | safe }}</div>
-  </div>
-
-  <div class="tab-panel" data-panel="checks">
-    <h1>{{ exam.code }} Mock Auto-Grader</h1>
-    <p class="meta">Press <strong>Check my work</strong> in the terminal bar to grade all exam tasks inside the VM.</p>
-    <div id="check-result" aria-live="polite">
-      {% if progress.last_result %}
-        {% set result = progress.last_result %}
-        {% include "partials/check.html" %}
-      {% else %}
-        <p class="muted">No checks run yet. Start the VM on the right, complete the Mock Exam Lab tasks, and press <strong>Check my work</strong>.</p>
-      {% endif %}
-    </div>
-  </div>
-
-  {% if lab.hints %}
-  <div class="tab-panel" data-panel="hints">
-    <h1>Hints</h1>
-    <p class="meta">Reveal one hint at a time for <code>{{ lab.id }}</code>.</p>
-    <ol class="hint-list" id="hint-list">
-      {% for h in lab.hints %}
-      <li class="hint-card" data-hint-idx="{{ loop.index0 }}" {% if loop.index0 > 0 %}hidden{% endif %}>
-        <span class="hint-num">Hint {{ loop.index }}</span>
-        <p>{{ inline_md(h) | safe if inline_md is defined else h }}</p>
-      </li>
-      {% endfor %}
-    </ol>
-    {% if lab.hints | length > 1 %}
-    <button type="button" class="ghost" id="reveal-hint">Reveal next hint</button>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  <div class="tab-panel" data-panel="tools">
-    <h1>DevOps &amp; Monitoring Tools</h1>
-    <p class="meta">Install extra DevOps or monitoring tools directly inside <code>{{ lab.id }}</code>.</p>
-    <div id="tools-panel"></div>
-  </div>
-
-  <div class="tab-panel" data-panel="logs">
-    <h1>VM operation logs</h1>
-    <p class="meta">Live output from Vagrant for <code>{{ lab.id }}</code>.</p>
-    <div id="job" hx-get="/labs/{{ lab.id }}/job" hx-trigger="load" hx-swap="innerHTML"></div>
-  </div>
-</section>
-
-<section class="tw workbench" data-lab="{{ lab.id }}" aria-label="Exam lab terminal and VS Code">
-  <div id="status" class="th"
-       hx-get="/labs/{{ lab.id }}/status"
-       hx-trigger="load, lab-status-changed from:body, every 15s"
-       hx-swap="innerHTML">
-    <span class="ttl">Checking VM state…</span>
-  </div>
-
-  <div class="tw-tabs" role="tablist">
-    <button type="button" role="tab" class="tw-tab on" data-right-tab="terminal">&gt;_ Terminal</button>
-    <button type="button" role="tab" class="tw-tab" data-right-tab="vscode"
-            hx-get="/labs/{{ lab.id }}/vscode" hx-target="#vscode-pane" hx-swap="innerHTML">&lt;/&gt; VS Code</button>
-    <button type="button" role="tab" class="tw-tab" data-right-tab="browser"
-            hx-get="/labs/{{ lab.id }}/browser" hx-target="#browser-pane" hx-swap="innerHTML">🌐 Browser</button>
-    <button type="button" class="tw-tab tw-fs" id="tw-fullscreen" title="Expand Terminal / VS Code / Browser to full screen">⛶ Fullscreen</button>
-  </div>
-
-  <div class="term-host" id="terminal-pane">
-    <div id="terminal"></div>
-  </div>
-
-  <div class="vscode-host" id="vscode-pane" hidden></div>
-  <div class="vscode-host" id="browser-pane" hidden></div>
-
-  <div class="res" id="res" role="status">
-    <span id="term-dot" class="dot"></span>
-    <span id="term-state">Start the lab to open the terminal.</span>
-    <div class="res-tools">
-      {% for p in lab.forwarded_ports %}
-      <a class="port-link" href="http://127.0.0.1:{{ p.host }}/" target="_blank" rel="noopener"
-         title="Forwarded from VM port {{ p.guest }}">↗ :{{ p.host }}</a>
-      {% endfor %}
-      <button id="term-font-down" class="btn small" type="button" title="Smaller font">A-</button>
-      <button id="term-font-up" class="btn small" type="button" title="Larger font">A+</button>
-      <button id="term-clear" class="btn small" type="button">Clear</button>
-      <button id="term-connect" class="btn small" type="button" disabled>Connect</button>
-    </div>
-  </div>
-</section>
-{% endblock %}
-{% block scripts %}
-<script src="{{ asset('xterm_js') }}"></script>
-<script src="{{ asset('xterm_fit') }}"></script>
-<script src="{{ static_url('lab.js') if static_url is defined else '/static/lab.js' }}"></script>
+      {% set url = '/exams/' ~ exam.id ~ '/domains/' ~ d.id ~ '/status/' ~ ('todo' if mastered else 'done') %}
+      <form id="master-{{ d.id }}" method="post" action="{{ url }}#domain-{{ d.id }}"
+            hx-post="{{ url }}" hx-select="#master-{{ d.id }}" hx-swap="outerHTML"
+            hx-select-oob="#workspace-index" hx-disabled-elt="find button">
+        <button type="submit" class="ghost" aria-pressed="{{ 'true' if mastered else 'false' }}">
+          {{ '✓ Mastered' if mastered else 'Mark done' }}
+        </button>
+      </form>
+    </section>
+  {% endfor %}
+  <h2>Exam tips</h2>
+  <ul>{% for tip in exam.tips %}<li>{{ inline_md(tip) | safe }}</li>{% endfor %}</ul>
+  <p class="small muted">This is independent practice. Check the provider's current objectives before you book.</p>
+</div>
 {% endblock %}

@@ -1,4 +1,3 @@
-"""DevOps & Monitoring tools catalog + on-demand VM installer and generic VM Browser port forwarder."""
 from __future__ import annotations
 
 import threading
@@ -13,10 +12,10 @@ from .vscode import SSHTunnel
 class ToolSpec:
     id: str
     name: str
-    category: str          # "DevOps" | "Monitoring"
+    category: str
     summary: str
-    check_cmd: str         # exits 0 if already installed/running
-    install_cmd: str       # bash script run inside VM (with sudo)
+    check_cmd: str
+    install_cmd: str
     web_port: int | None = None
     web_path: str = "/"
 
@@ -25,12 +24,11 @@ class ToolSpec:
 
 
 DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
-    # ---- DevOps Tools --------------------------------------------------
     ToolSpec(
         id="docker",
         name="Docker & Compose",
         category="DevOps",
-        summary="Container engine and Docker Compose v2 plugin.",
+        summary="Run containers and start multi-service apps with Docker Compose v2.",
         check_cmd="command -v docker && docker compose version",
         install_cmd=(
             "export DEBIAN_FRONTEND=noninteractive\n"
@@ -44,7 +42,7 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         id="opentofu",
         name="OpenTofu (IaC)",
         category="DevOps",
-        summary="Open-source Terraform-compatible Infrastructure as Code CLI.",
+        summary="Plan and apply infrastructure changes with Terraform-compatible configuration files.",
         check_cmd="command -v tofu",
         install_cmd=(
             "curl -fsSL https://get.opentofu.org/install-opentofu.sh -o /tmp/install-opentofu.sh\n"
@@ -57,7 +55,7 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         id="ansible",
         name="Ansible",
         category="DevOps",
-        summary="Agentless configuration management and playbook automation.",
+        summary="Configure remote machines with playbooks. Managed hosts need no Ansible agent.",
         check_cmd="command -v ansible-playbook",
         install_cmd="export DEBIAN_FRONTEND=noninteractive\napt-get update -y && apt-get install -y ansible",
     ),
@@ -65,7 +63,7 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         id="helm",
         name="Helm (Kubernetes)",
         category="DevOps",
-        summary="Package manager for Kubernetes charts and releases.",
+        summary="Install, upgrade and roll back Kubernetes releases using Helm charts.",
         check_cmd="command -v helm",
         install_cmd="curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash",
     ),
@@ -73,7 +71,7 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         id="trivy",
         name="Trivy (DevSecOps)",
         category="DevOps",
-        summary="Vulnerability scanner for Docker images, filesystems, and IaC.",
+        summary="Check Docker images, filesystems and infrastructure configuration for vulnerabilities.",
         check_cmd="command -v trivy",
         install_cmd=(
             "export DEBIAN_FRONTEND=noninteractive\n"
@@ -85,7 +83,7 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         id="gitea",
         name="Gitea (Git & CI Server)",
         category="DevOps",
-        summary="Lightweight self-hosted Git + CI web UI running in Docker on port 3000.",
+        summary="Host Git repositories and inspect CI runs in a browser on port 3000. The server runs in Docker.",
         check_cmd="docker ps --format '{{.Names}}' 2>/dev/null | grep -qx devlab-gitea",
         install_cmd=(
             "command -v docker >/dev/null || (apt-get update -y && apt-get install -y docker.io && systemctl enable --now docker)\n"
@@ -94,12 +92,11 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         ),
         web_port=3000,
     ),
-    # ---- Monitoring Tools ----------------------------------------------
     ToolSpec(
         id="prometheus",
         name="Prometheus",
         category="Monitoring",
-        summary="Time-series metrics database, PromQL explorer, and alerting UI on port 9090.",
+        summary="Collect metrics, run PromQL queries and inspect alerts on port 9090.",
         check_cmd="ss -tln 2>/dev/null | grep -q ':9090 '",
         install_cmd=(
             "command -v docker >/dev/null || (apt-get update -y && apt-get install -y docker.io && systemctl enable --now docker)\n"
@@ -113,7 +110,7 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         id="grafana",
         name="Grafana",
         category="Monitoring",
-        summary="Observability dashboards & visualization UI on port 3001 (anonymous viewer enabled).",
+        summary="View monitoring dashboards on port 3001. Anyone who can reach the port can view them without logging in.",
         check_cmd="ss -tln 2>/dev/null | grep -q ':3001 '",
         install_cmd=(
             "command -v docker >/dev/null || (apt-get update -y && apt-get install -y docker.io && systemctl enable --now docker)\n"
@@ -128,7 +125,7 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         id="cadvisor",
         name="cAdvisor",
         category="Monitoring",
-        summary="Real-time container CPU, memory, and network web UI on port 8086.",
+        summary="Track container CPU, memory and network usage in a browser on port 8086.",
         check_cmd="ss -tln 2>/dev/null | grep -q ':8086 '",
         install_cmd=(
             "command -v docker >/dev/null || (apt-get update -y && apt-get install -y docker.io && systemctl enable --now docker)\n"
@@ -143,7 +140,7 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         id="node-exporter",
         name="Node Exporter",
         category="Monitoring",
-        summary="Prometheus Linux host metrics exporter (/metrics) on port 9100.",
+        summary="Publish Linux host metrics for Prometheus at /metrics on port 9100.",
         check_cmd="ss -tln 2>/dev/null | grep -q ':9100 '",
         install_cmd=(
             "command -v docker >/dev/null || (apt-get update -y && apt-get install -y docker.io && systemctl enable --now docker)\n"
@@ -157,7 +154,7 @@ DEVOPS_TOOLS: tuple[ToolSpec, ...] = (
         id="cli-monitoring",
         name="CLI Monitoring Suite",
         category="Monitoring",
-        summary="htop, iotop, sysstat (iostat/mpstat/sar), ncdu, and tcpdump for terminal triage.",
+        summary="Inspect system resources and network traffic with htop, iotop, sysstat, ncdu and tcpdump. The sysstat package includes iostat, mpstat and sar.",
         check_cmd="command -v htop && command -v iostat && command -v ncdu",
         install_cmd="export DEBIAN_FRONTEND=noninteractive\napt-get update -y && apt-get install -y htop iotop sysstat ncdu tcpdump",
     ),
@@ -169,14 +166,12 @@ TOOLS_BY_ID: dict[str, ToolSpec] = {t.id: t for t in DEVOPS_TOOLS}
 @dataclass
 class ToolInstallState:
     tool_id: str
-    status: str = "idle"  # idle | installing | installed | error
+    status: str = "idle"
     message: str = ""
     output: str = ""
 
 
 class ToolManager:
-    """Runs one-click tool installations inside a running lab VM."""
-
     def __init__(self, runtime: Runtime):
         self.runtime = runtime
         self._lock = threading.Lock()
@@ -239,8 +234,6 @@ class BrowserPreview:
 
 
 class BrowserProxyManager:
-    """On-demand SSH port-forwarder for previewing ANY VM HTTP port in the Browser tab."""
-
     def __init__(self, runtime: Runtime):
         self.runtime = runtime
         self._lock = threading.Lock()

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Labs · DevOps Lab{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static_url('catalog.css') }}">{% endblock %}
+{% block content %}
+<section class="container catalog">
+  <h1>Lab library</h1>
+  <div id="catalog">
+    <form action="/labs" class="library-fields" role="search">
+      <input type="search" name="q" aria-label="Search labs" placeholder="Search labs, tools or skills…" autocomplete="off" value="{{ q }}">
+      <select name="stage" aria-label="Stage">
+        <option value="">All stages</option>
+        {% for num, name in stages.items() %}<option value="{{ num }}" {% if stage == num %}selected{% endif %}>{{ num }}. {{ name }}</option>{% endfor %}
+      </select>
+      <select name="status" aria-label="Progress">
+        <option value="">All progress</option>
+        {% for value, label in labels.items() %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn primary">Search</button>
+    </form>
+    <div class="library-count">
+      <span>{{ labs|length }} of {{ rewards.total_labs }} labs</span>
+      {% if q or stage != none or status %}<a href="/labs">Clear filters</a>{% endif %}
+    </div>
+    <div class="catalog-list">
+      {% for lab in labs %}
+      {% set state = all_progress.get(lab.id, {}).get('status', 'not_started') %}
+      <article id="lab-{{ lab.id }}">
+        <div class="library-row">
+          <span class="library-number" data-stage="{{ lab.stage }}" aria-label="Stage {{ lab.stage }}">{{ '%02d'|format(lab.stage) }}</span>
+          <a href="/labs/{{ lab.id }}">{{ lab.title }}
+            <small>{{ lab.estimated_minutes }} min · {{ '%g' | format(lab.resources.get('memory_mb', 1024)/1024) }} GB RAM · {{ lab.difficulty | capitalize }} · {{ lab.tier | capitalize }}</small>
+          </a>
+          <span class="{{ state }}">{{ labels[state] }}</span>
+          <a class="ghost" aria-label="Details for {{ lab.title }}" href="{{ request.url.include_query_params(preview=lab.id) if preview != lab.id else request.url.remove_query_params('preview') }}#lab-{{ lab.id }}">{{ 'Close' if preview == lab.id else 'Details' }}</a>
+        </div>
+        {% if preview == lab.id %}
+        <div class="lab-preview">
+          <p>{{ lab.summary }}</p>
+          <p class="muted small">{{ lab.tags | join(' · ') }}</p>
+          <p>{{ lab.resources.get('cpus', 1) }} vCPU · {{ lab.resources.get('disk_gb', 10) }} GB disk · {{ lab.hints|length }} hints</p>
+          {% set last = all_progress.get(lab.id, {}).get('last_result') %}
+          {% if last %}<p>Last check · {{ last.checks | selectattr('passed') | list | length }} of {{ last.checks|length }} passed</p>{% endif %}
+          <a class="btn primary" href="/labs/{{ lab.id }}">Open lab</a>
+          <a class="ghost" href="/labs/{{ lab.id }}/preview">Full preview</a>
+        </div>
+        {% endif %}
+      </article>
+      {% else %}
+      <p>No labs match. Try another tool or stage.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}{% if enhanced %}<script type="module" src="{{ static_url('dist/catalog.js') }}"></script>{% endif %}{% endblock %}

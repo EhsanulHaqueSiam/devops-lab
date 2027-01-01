@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2027-01-01T08:42:17.219Z",
+        "reason": "The portal uses Geist for interface text and IBM Plex Mono for code."
+      }
+    ]
+  }
+}

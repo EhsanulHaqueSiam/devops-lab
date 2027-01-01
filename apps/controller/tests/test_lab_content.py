@@ -1,4 +1,3 @@
-"""Content tests for the first lab: catch broken lab files before a VM is ever started."""
 import json
 import re
 import socket
@@ -25,7 +24,6 @@ def test_shell_scripts_have_shebang_and_lf():
 
 
 def test_solution_targets_every_fault():
-    """Each sed in solve.sh must match the broken compose file, and the fixed file must look right."""
     compose = (APP_DIR / "docker-compose.yml").read_text()
     solve = (LAB_DIR / "solution" / "solve.sh").read_text()
     subs = re.findall(r"sed -i 's/(.+?)/(.+?)/' docker-compose.yml", solve)
@@ -44,7 +42,6 @@ def _free_port() -> int:
 
 @pytest.fixture
 def fake_redis():
-    """Answers every command with an incrementing integer, like INCR."""
     srv = socket.socket()
     srv.bind(("127.0.0.1", 0))
     srv.listen()

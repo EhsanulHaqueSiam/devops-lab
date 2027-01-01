@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon, stage_icon %}
+{% block title %}{{ workspace_title }} · DevOps Lab{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset('xterm_css') }}">
+<link rel="stylesheet" href="{{ static_url('workbench.css') }}">
+{% endblock %}
+{% block main_class %}workspace{% endblock %}
+{% macro tab(key, label, first=false, load='') %}
+  <button type="button" role="tab" id="tab-{{ key }}" aria-controls="{{ key }}-pane"
+          aria-selected="{{ 'true' if first else 'false' }}" tabindex="{{ 0 if first else -1 }}"
+          data-tab="{{ key }}" {% if load %}hx-get="/labs/{{ lab.id }}/{{ load }}" hx-target="#{{ key }}-pane"{% endif %}>
+    {% if key == 'terminal' %}{{ icon('term', 16) }}{% endif %}{{ label }}
+    {% if key == 'checks' %}
+    <span id="checks-tab-badge">{% if progress.last_result and progress.last_result.checks %}{{ progress.last_result.checks | selectattr('passed') | list | length }}/{{ progress.last_result.checks | length }}{% endif %}</span>
+    {% endif %}
+    <i class="tab-underline" aria-hidden="true"></i>
+  </button>
+{% endmacro %}
+
+{% block content %}
+<div class="workspace-title">
+  <div>
+    <h1>{{ stage_icon(lab.stage, 30) }}<span>{{ workspace_title }}</span></h1>
+    <div class="workspace-meta">
+      <button type="button" id="open-index" aria-haspopup="dialog" aria-controls="workspace-index">
+        {{ icon('list', 16) }} {{ index_label }}
+      </button>
+      <span>{{ icon('clock', 15) }} {{ lab.estimated_minutes }} min</span>
+      <span title="{{ lab.resources.get('cpus', 1) }} vCPU">{{ icon('pc', 15) }} {{ '%g' | format(lab.resources.get('memory_mb', 1024) / 1024) }} GB RAM</span>
+      <span id="lab-complete" {% if progress.status != 'completed' %}hidden{% endif %}>{{ icon('check', 16) }} Lab passed</span>
+    </div>
+  </div>
+  <div id="status" hx-get="/labs/{{ lab.id }}/status" hx-trigger="load, lab-status-changed from:body, every 15s"
+       hx-swap="innerHTML">
+    <span class="muted">Checking VM state…</span>
+  </div>
+</div>
+<dialog id="workspace-index" aria-labelledby="index-title">
+  <div class="index-heading">
+    <h2 id="index-title">{{ index_label }}</h2>
+    <form method="dialog"><button type="submit" aria-label="Close list">{{ icon('cross', 18) }}</button></form>
+  </div>
+  <nav aria-label="{{ index_label }}">{% block lesson_index %}{% endblock %}</nav>
+</dialog>
+
+<div class="workbench" data-lab="{{ lab.id }}">
+  <section class="lesson" aria-label="Instructions and results">
+    <div class="workspace-tabs" role="tablist" aria-label="Lesson">
+      {% block lesson_tabs %}{% endblock %}
+      {{ tab('checks', 'Checks') }}
+      {% if lab.hints %}{{ tab('hints', 'Hints') }}{% endif %}
+      {{ tab('tools', 'Tools', load='tools') }}
+    </div>
+    {% block lesson_panels %}{% endblock %}
+    <div role="tabpanel" id="{{ guide_key }}-pane" aria-labelledby="tab-{{ guide_key }}" tabindex="0" {% if guide_key != 'guide' %}hidden{% endif %}>
+      {% if guide_key != 'guide' %}<h2>{{ lab.title }}</h2>{% endif %}
+      {% set previous_failure = progress.last_result.checks | rejectattr('passed') | first if progress.last_result else none %}
+      <button type="button" class="next-check" id="guide-failure" {% if not previous_failure %}hidden{% endif %}>
+        {{ icon('activity',17) }} <span>Next check <b>{{ previous_failure.name if previous_failure }}</b></span> {{ icon('next',16) }}
+      </button>
+      {% include 'partials/diagram.html' %}
+      <div class="markdown" id="lab-guide">{{ guide | safe }}</div>
+      {% block guide_nav %}{% endblock %}
+    </div>
+    <div role="tabpanel" id="checks-pane" aria-labelledby="tab-checks" tabindex="0" hidden>
+      <div id="check-result" aria-live="polite">
+        {% if progress.last_result %}
+          {% set result = progress.last_result %}
+          {% include 'partials/check.html' %}
+        {% else %}
+          <h2>Check your work</h2>
+          <p>Start the lab and run <strong>Check my work</strong> to see which tasks pass and where to look next.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% if lab.hints %}
+    <div role="tabpanel" id="hints-pane" aria-labelledby="tab-hints" tabindex="0" hidden>
+      <h2>Hints</h2>
+      <ol id="hint-list" aria-live="polite">
+        {% for hint in lab.hints %}
+        <li {% if not loop.first %}hidden{% endif %}>{{ inline_md(hint) | safe }}</li>
+        {% endfor %}
+      </ol>
+      {% if lab.hints | length > 1 %}
+      <button type="button" class="ghost" id="reveal-hint">Reveal next hint {{ icon('next', 16) }}</button>
+      {% endif %}
+    </div>
+    {% endif %}
+    <div role="tabpanel" id="tools-pane" aria-labelledby="tab-tools" tabindex="0" hidden>Loading tools…</div>
+  </section>
+
+  <section class="console" aria-label="Lab workspace">
+    <div class="console-bar">
+      <div class="workspace-tabs" role="tablist" aria-label="Workspace">
+        {{ tab('terminal', 'Terminal', first=true) }}
+        {% if practice %}{{ tab('practice', 'Practice') }}{% endif %}
+        {{ tab('vscode', 'VS Code', load='vscode') }}
+        {{ tab('browser', 'Browser', load='browser') }}
+        {{ tab('logs', 'VM logs') }}
+      </div>
+      <button type="button" id="tw-fullscreen" aria-pressed="false" aria-label="Full screen" title="Full screen">
+        {{ icon('expand', 17) }}{{ icon('collapse', 17) }}
+      </button>
+    </div>
+    <div role="tabpanel" id="terminal-pane" aria-labelledby="tab-terminal">
+      <div id="terminal"></div>
+      <div id="term-empty" class="workspace-empty">
+        {{ icon('term', 28) }}
+        <h2>{{ lab.id }}</h2>
+        <p id="term-help">Start the lab to open an SSH session in the VM.</p>
+        {% if practice %}<button class="btn" id="try-practice" type="button">Practice without a VM {{ icon('next') }}</button>{% endif %}
+        <a href="/preflight">Check system requirements {{ icon('up', 15) }}</a>
+      </div>
+      <div class="term-footer">
+        <div class="term-keys" aria-label="Terminal keys" hidden>
+          {% for key in ['Ctrl+C', 'Tab', 'Esc', 'Left', 'Up', 'Down', 'Right'] %}
+          <button type="button" data-key="{{ key }}" aria-label="{{ key }}">{{ {'Left':'←', 'Up':'↑', 'Down':'↓', 'Right':'→'}.get(key,key) }}</button>
+          {% endfor %}
+        </div>
+        <span id="term-state" role="status">Not connected</span>
+        <span class="terminal-escape"><kbd>Shift</kbd> + <kbd>Esc</kbd> to leave terminal</span>
+        <div class="term-actions">
+          {% for port in lab.forwarded_ports %}
+          <a href="http://127.0.0.1:{{ port.host }}/" target="_blank" rel="noopener"
+             title="Forwarded from VM port {{ port.guest }}">:{{ port.host }} {{ icon('up', 13) }}</a>
+          {% endfor %}
+          <button type="button" id="term-font-down" aria-label="Decrease terminal font size">A−</button>
+          <button type="button" id="term-font-up" aria-label="Increase terminal font size">A+</button>
+          <button type="button" id="term-clear">Clear</button>
+          <button type="button" id="term-connect" disabled>Connect</button>
+        </div>
+      </div>
+    </div>
+    {% if practice %}{% include "partials/compose_practice.html" %}{% endif %}
+    <div role="tabpanel" id="vscode-pane" aria-labelledby="tab-vscode" tabindex="0" hidden>Loading VS Code…</div>
+    <div role="tabpanel" id="browser-pane" aria-labelledby="tab-browser" tabindex="0" hidden>Loading browser…</div>
+    <div role="tabpanel" id="logs-pane" aria-labelledby="tab-logs" tabindex="0" hidden>
+      <div id="job" hx-get="/labs/{{ lab.id }}/job" hx-trigger="load"></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if practice %}<script src="{{ static_url('compose-practice.js') }}" defer></script>{% endif %}
+<script src="{{ asset('xterm_js') }}" defer></script>
+<script src="{{ asset('xterm_fit') }}" defer></script>
+<script src="{{ static_url('lab.js') }}" defer></script>
+{% endblock %}

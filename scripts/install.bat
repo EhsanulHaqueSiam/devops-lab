@@ -1,7 +1,6 @@
 @echo off
 setlocal
-REM DevOps Learning Lab — Windows Command Prompt / Double-Click Installer
-echo Starting DevOps Learning Lab installer...
+echo Starting the DevOps Lab installer...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" %*
 set EXITCODE=%ERRORLEVEL%
 if not "%EXITCODE%"=="0" (

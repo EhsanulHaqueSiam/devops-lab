@@ -41,3 +41,10 @@ def test_parse_ssh_config_handles_quoted_windows_paths():
     info = parse_ssh_config(text)
     assert (info.host, info.port, info.user) == ("127.0.0.1", 2222, "vagrant")
     assert info.key_file == "C:/Users/me/lab/.vagrant/machines/default/virtualbox/private_key"
+
+
+def test_trailing_error_cannot_reuse_an_earlier_pass():
+    earlier = '{"checks":[{"name":"first","passed":true}]}\n'
+    for last in ("interrupted", '{"checks":', '{"error":"timeout"}'):
+        result = parse_check_output(earlier + last + "\n")
+        assert result.error and not result.passed

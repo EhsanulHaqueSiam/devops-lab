@@ -1,4 +1,3 @@
-"""Background jobs for slow lab operations (vagrant up can take minutes)."""
 from __future__ import annotations
 
 import threading
@@ -22,7 +21,7 @@ class Job:
     id: str
     lab_id: str
     action: str
-    status: str = "running"  # running | succeeded | failed
+    status: str = "running"
     error: str = ""
     started_at: float = field(default_factory=time.time)
     finished_at: float | None = None
@@ -75,7 +74,7 @@ class JobManager:
                 job.status = "succeeded"
                 if on_success:
                     on_success()
-            except Exception as exc:  # report every failure in the job log
+            except Exception as exc:
                 job.status = "failed"
                 job.error = str(exc) or exc.__class__.__name__
                 job.log(f"[devlab] {action} failed: {job.error}")

@@ -1,4 +1,3 @@
-"""Pre-flight checks: can this machine run the labs?"""
 from __future__ import annotations
 
 import os
@@ -35,9 +34,9 @@ def _version(text: str) -> tuple[int, ...]:
 def check_os() -> PreflightItem:
     system, machine = platform.system(), platform.machine().lower()
     detail = f"{system} {platform.release()} ({machine})"
-    if system == "Darwin" and machine in ("arm64", "aarch64"):
-        return PreflightItem("Operating system", WARN, detail,
-                             "VirtualBox on Apple silicon only runs ARM guests; lab boxes are x86_64 for now.")
+    if machine in ("arm64", "aarch64"):
+        return PreflightItem("Operating system", FAIL, detail,
+                             "Use an x86_64 host for these VMs. Guides and checklists still work on ARM.")
     return PreflightItem("Operating system", OK, detail)
 
 
@@ -75,19 +74,26 @@ def check_disk(path: Path) -> PreflightItem:
     return PreflightItem("Disk space", OK, detail)
 
 
+def _check_version(name: str, executable: str, minimum: tuple[int, int], timeout: int) -> PreflightItem:
+    fix = f"Install {name} {minimum[0]}.{minimum[1]} or newer and check `{executable} --version`."
+    try:
+        out = run_capture([executable, "--version"], timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return PreflightItem(name, FAIL, str(exc), fix)
+    if out.returncode:
+        return PreflightItem(name, FAIL, out.stderr.strip() or f"Exit code {out.returncode}", fix)
+    lines = out.stdout.strip().splitlines()
+    detail = lines[-1] if lines else "No version reported"
+    if _version(detail)[:2] < minimum:
+        return PreflightItem(name, FAIL, detail, fix)
+    return PreflightItem(name, OK, detail)
+
+
 def check_vagrant(vagrant_bin: str) -> PreflightItem:
     if not shutil.which(vagrant_bin):
         return PreflightItem("Vagrant", FAIL, "not found on PATH",
                              "Install Vagrant from https://developer.hashicorp.com/vagrant/install")
-    try:
-        out = run_capture([vagrant_bin, "--version"], timeout=60)
-    except subprocess.TimeoutExpired:
-        return PreflightItem("Vagrant", WARN, "vagrant --version timed out")
-    version = _version(out.stdout)
-    detail = out.stdout.strip() or out.stderr.strip()
-    if version and version[:2] < MIN_VAGRANT:
-        return PreflightItem("Vagrant", WARN, detail, f"Upgrade to Vagrant {'.'.join(map(str, MIN_VAGRANT))} or newer.")
-    return PreflightItem("Vagrant", OK, detail)
+    return _check_version("Vagrant", vagrant_bin, MIN_VAGRANT, timeout=60)
 
 
 def check_virtualbox() -> PreflightItem:
@@ -95,18 +101,10 @@ def check_virtualbox() -> PreflightItem:
     if not vbox:
         return PreflightItem("VirtualBox", FAIL, "VBoxManage not found",
                              "Install VirtualBox 7 from https://www.virtualbox.org/wiki/Downloads")
-    try:
-        out = run_capture([vbox, "--version"], timeout=30)
-    except subprocess.TimeoutExpired:
-        return PreflightItem("VirtualBox", WARN, "VBoxManage --version timed out")
-    raw = out.stdout.strip().splitlines()[-1] if out.stdout.strip() else out.stderr.strip()
-    version = _version(raw)
-    detail = f"{raw} ({vbox})"
-    if version and version[:2] < MIN_VBOX:
-        return PreflightItem("VirtualBox", WARN, detail, "Upgrade to VirtualBox 7.0 or newer.")
-    if not shutil.which("VBoxManage") and not shutil.which("vboxmanage"):
-        return PreflightItem("VirtualBox", OK, detail + "; not on PATH, the portal finds it anyway")
-    return PreflightItem("VirtualBox", OK, detail)
+    item = _check_version("VirtualBox", vbox, MIN_VBOX, timeout=30)
+    if item.status == OK:
+        item.detail += f" ({vbox})"
+    return item
 
 
 def check_virtualization() -> PreflightItem:
@@ -148,7 +146,9 @@ def check_base_box(vagrant_bin: str) -> PreflightItem:
         out = run_capture([vagrant_bin, "box", "list"], timeout=60)
     except subprocess.TimeoutExpired:
         return PreflightItem(name, WARN, "vagrant box list timed out")
-    if BASE_BOX in out.stdout:
+    if out.returncode:
+        return PreflightItem(name, WARN, "Could not list boxes", "Run `vagrant box list` to check the installation.")
+    if re.search(rf"^\s*{re.escape(BASE_BOX)}\s+\(virtualbox[,)]", out.stdout, re.MULTILINE):
         return PreflightItem(name, OK, f"{BASE_BOX} is downloaded")
     return PreflightItem(name, WARN, f"{BASE_BOX} not downloaded yet",
                          f"The first lab start downloads it (about 1 GB). To do it now: vagrant box add {BASE_BOX} --provider virtualbox")
@@ -164,7 +164,7 @@ def run_preflight(data_dir: Path, vagrant_bin: str = "vagrant") -> dict:
     for future in futures:
         try:
             items.append(future.result())
-        except Exception as exc:  # one broken probe must not hide the others
+        except Exception as exc:
             items.append(PreflightItem("Check error", WARN, str(exc)))
     overall = FAIL if any(i.status == FAIL for i in items) else WARN if any(i.status == WARN for i in items) else OK
     return {"status": overall, "items": [asdict(i) for i in items]}

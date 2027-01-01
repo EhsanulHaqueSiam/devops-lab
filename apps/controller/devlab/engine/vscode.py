@@ -1,10 +1,3 @@
-"""In-browser VS Code (code-server) manager with automatic SSH TCP port forwarding.
-
-Runs `code-server` inside the lab VM on 127.0.0.1:8443 and forwards a local
-ephemeral port on the host (127.0.0.1:<port>) to it over the lab's SSH
-connection. This works on all 11 labs immediately — even already-booted VMs —
-without requiring extra VirtualBox forwarded_port rules.
-"""
 from __future__ import annotations
 
 import select
@@ -18,7 +11,6 @@ from .runtime import RUNNING, Runtime
 
 REMOTE_PORT = 8443
 
-# Preferred workspace folder per lab inside the VM (falls back to /home/vagrant).
 LAB_WORKDIRS: dict[str, str] = {
     "linux-service-rescue": "/home/vagrant/statuspage-config",
     "automation-log-watchdog": "/home/vagrant/bin",
@@ -111,7 +103,7 @@ class SSHTunnel:
 @dataclass
 class VSCodeSession:
     lab_id: str
-    status: str = "stopped"  # stopped | starting | running | error
+    status: str = "stopped"
     url: str = ""
     message: str = ""
     error: str = ""
@@ -128,8 +120,6 @@ class VSCodeSession:
 
 
 class VSCodeManager:
-    """Installs/starts code-server inside a running lab VM and manages its SSH tunnel."""
-
     def __init__(self, runtime: Runtime):
         self.runtime = runtime
         self._lock = threading.Lock()
@@ -174,10 +164,9 @@ class VSCodeManager:
     def _launch(self, lab: Lab, sess: VSCodeSession) -> None:
         workdir = LAB_WORKDIRS.get(lab.id, "/home/vagrant")
         try:
-            # 1. Install code-server if not already present in the VM.
             check = self.runtime.exec(lab, "command -v code-server", timeout=20)
             if check.exit_code != 0:
-                sess.message = "Installing code-server in the VM (first time only, ~30–60s)…"
+                sess.message = "Installing code-server in the VM. The first install takes about 30 to 60 seconds…"
                 inst = self.runtime.exec(
                     lab,
                     "curl -fsSL https://code-server.dev/install.sh | sh",
@@ -186,7 +175,6 @@ class VSCodeManager:
                 if inst.exit_code != 0:
                     raise RuntimeError(f"code-server install failed: {(inst.stderr or inst.stdout).strip()[-300:]}")
 
-            # 2. Ensure code-server is running on 127.0.0.1:8443 inside the VM.
             sess.message = "Starting code-server inside the VM…"
             q_dir = shlex.quote(workdir)
             start_cmd = (
@@ -206,7 +194,6 @@ class VSCodeManager:
                 raise RuntimeError("code-server did not become ready on port 8443 (check /tmp/code-server.log in VM)")
             resolved_dir = (res.stdout.strip().splitlines()[-1] if res.stdout.strip() else workdir)
 
-            # 3. Open local SSH port forward to VM's 127.0.0.1:8443.
             sess.message = "Opening local SSH tunnel…"
             if not hasattr(self.runtime, "_client"):
                 raise RuntimeError("current runtime does not support SSH tunneling")

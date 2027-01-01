@@ -1,0 +1,61 @@
+{% from "macros/icons.html" import icon, technology %}
+<footer class="site-footer">
+  <div class="signal">
+    <svg class="signal-wave" aria-hidden="true" viewBox="0 0 1000 300" preserveAspectRatio="none" fill="none">
+      <defs>
+        <linearGradient id="beam">
+          <stop stop-color="currentColor" stop-opacity="0"/>
+          <stop offset=".35" stop-color="currentColor" stop-opacity=".36"/>
+          <stop offset=".75" stop-color="currentColor"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity=".6"/>
+        </linearGradient>
+      </defs>
+      <g stroke="url(#beam)" stroke-width="1.05">
+        {% for i in range(42) %}
+        <path pathLength="1" d="M0 {{ 230+i*1.2 }} C217 {{ 20+i*4 }},328 {{ 540-i*11 }},552 {{ 143+i*2 }} S816 {{ -32+i*10 }} 1030 {{ 120-i*2.5 }}"/>
+        {% endfor %}
+      </g>
+    </svg>
+    {% if suggested %}
+    <h2>{{ 'Pick up where you left off.' if resuming else 'Ready for your next lab?' }}</h2>
+    <a class="btn primary" href="/labs/{{ suggested.id }}" title="{{ suggested.title }}">{{ icon('term',18) }}{{ 'Resume lab' if resuming else 'Open next lab' }}{{ icon('next') }}</a>
+    {% else %}
+    <h2>Explore the lab library.</h2>
+    <a class="btn primary" href="/labs">{{ icon('grid') }} Browse labs {{ icon('next') }}</a>
+    {% endif %}
+  </div>
+  <div class="foot-grid">
+    <div class="identity">
+      <a class="wordmark" href="/">{{ icon('logo', 36) }}DevOps <span>Lab</span></a>
+      <p>Run real labs on your own machine.</p>
+      <a class="controller-link" href="/preflight">{{ icon('server',15) }}Local controller</a>
+    </div>
+    <nav aria-label="Learn">
+      <h3>Learn</h3>
+      <a href="/#stages">{{ icon('map') }}Roadmap</a>
+      <a href="/labs">{{ icon('grid') }}All labs</a>
+      <a href="/roadmaps/linux">{{ icon('term') }}Linux path</a>
+      <a href="/linux#commands">{{ icon('book') }}Commands</a>
+    </nav>
+    <nav aria-label="Practice">
+      <h3>Practice</h3>
+      {% for slug, mark, title in [('compose-broken-app','docker','Docker Compose'), ('k8s-helm-troubleshooting','kubernetes','Kubernetes'), ('iac-opentofu-ansible','opentofu','OpenTofu')] %}
+      {% if slug in installed_labs %}
+      <a href="/labs/{{ slug }}/preview">{{ technology(mark,16) }}{{ title }}</a>
+      {% endif %}
+      {% endfor %}
+      <a href="/certifications">{{ icon('cert') }}Practice exams</a>
+    </nav>
+    <nav aria-label="Tools">
+      <h3>Tools</h3>
+      <a href="/preflight">{{ icon('cpu') }}System check</a>
+      <a href="/rewards">{{ icon('award') }}My progress</a>
+      <a href="{{ '/account' if current_user else '/signup' }}">{{ icon('user') }}{{ 'My account' if current_user else 'Sign up' }}</a>
+      <a href="/home">{{ icon('info') }}About</a>
+    </nav>
+  </div>
+  <div class="foot-base">
+    <small>DevOps Lab <code>v{{ version }}</code></small>
+    <a href="#top">Back to top {{ icon('arrowup',16) }}</a>
+  </div>
+</footer>

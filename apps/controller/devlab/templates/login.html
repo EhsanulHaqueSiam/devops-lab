@@ -1,30 +1,39 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon %}
 {% block title %}Log in · DevOps Lab{% endblock %}
 {% block content %}
-<div class="auth-wrap">
-  <section class="panel auth-card">
-    <h1>Log in to DevOps Lab</h1>
-    <p class="muted small" style="margin:0 0 16px">Access your learner profile, XP rewards, and certificates.</p>
-
-    {% if error %}
-    <div class="alert fail">{{ error }}</div>
-    {% endif %}
-
-    <form method="post" action="/login" class="auth-form">
-      <label>
-        <span>Email</span>
-        <input type="email" name="email" value="{{ email }}" required autocomplete="email" placeholder="you@example.com">
+<div class="container study auth-page">
+  <section class="auth-panel">
+    <h1>{{ 'Create your account' if signup else 'Log in to DevOps Lab' }}</h1>
+    <p>{{ 'Save progress on this computer. Your guest history stays separate.' if signup else 'Continue with your local profile, rewards and certificates.' }}</p>
+    {% if error %}<p role="alert" class="alert fail">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ '/signup' if signup else '/login' }}" class="study-form">
+      {% if signup %}
+      <label>Full name
+        <input name="name" value="{{ form.get('name', '') }}" autocomplete="name" required>
       </label>
-      <label>
-        <span>Password</span>
-        <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+      {% endif %}
+      <label>Email
+        <input type="email" name="email" value="{{ form.get('email', '') if signup else email }}"
+               autocomplete="username" autocapitalize="none" spellcheck="false" required>
       </label>
-      <button type="submit" class="open" style="width:100%;margin-top:6px">Log in</button>
+      <label>Password
+        {% if signup %}<span class="small muted">At least 6 characters</span>{% endif %}
+        <input type="password" name="password" required
+               {% if signup %}minlength="6" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}>
+      </label>
+      {% if signup %}
+      <label>Confirm password
+        <input type="password" name="confirm" required minlength="6" autocomplete="new-password">
+      </label>
+      {% endif %}
+      <button class="btn primary" type="submit">{{ 'Sign up' if signup else 'Log in' }} {{ icon('next') }}</button>
     </form>
-
-    <p class="small muted" style="margin:16px 0 0;text-align:center">
-      New to DevOps Lab? <a href="/signup">Create an account</a>
+    <p>
+      {% if signup %}Already have an account? <a href="/login">Log in</a>
+      {% else %}New to DevOps Lab? <a href="/signup">Create an account</a>{% endif %}
     </p>
+    <a href="/" class="study-resource">{{ icon('map') }} Continue as guest {{ icon('chev', 15) }}</a>
   </section>
 </div>
 {% endblock %}

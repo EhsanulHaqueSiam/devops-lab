@@ -1,31 +1,39 @@
 {% extends "base.html" %}
-{% from "macros/stickers.html" import cert_seal %}
+{% from "macros/icons.html" import icon %}
 {% block title %}{{ cert.title }} · DevOps Lab{% endblock %}
 {% block content %}
-<div class="container">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px" class="no-print">
-    <a class="ghost" href="/rewards">← Back to Rewards</a>
+<div class="container study certificate-page">
+  <div class="study-between no-print">
+    <a class="study-link" href="/rewards">{{ icon('previous') }} Rewards</a>
     {% if cert.unlocked %}
-    <button type="button" class="open" style="margin:0" onclick="window.print()">Print / Save PDF</button>
+    <button type="button" class="btn primary" onclick="window.print()">Print or save PDF</button>
     {% endif %}
   </div>
 
   {% if not cert.unlocked %}
-  <div class="alert warn">
-    <strong>Certificate not unlocked yet.</strong> {{ cert.requirement }} ({{ cert.progress_text }}).
-  </div>
+  <section class="study-heading">
+    <div>
+      <h1>{{ cert.title }}</h1>
+      <p>{{ cert.subtitle }}</p>
+      <p>{{ cert.requirement }} to unlock this certificate.</p>
+      <p class="small">{{ cert.progress_text }}</p>
+    </div>
+    <a class="btn primary" href="{{ '/roadmaps/linux' if cert.id == 'linux-sysadmin' else '/' }}">Continue learning {{ icon('next') }}</a>
+  </section>
   {% else %}
   <section class="certificate-sheet">
-    <div style="margin-bottom:10px">{{ cert_seal(78) }}</div>
-    <div class="cert-eyebrow">DEVOPS LEARNING LAB · HANDS-ON VERIFIED CERTIFICATE</div>
+    <div class="certificate-issuer">{{ icon('logo', 28) }} DevOps Lab</div>
     <h1>{{ cert.title }}</h1>
-    <p class="cert-sub">{{ cert.subtitle }}</p>
-    <p class="cert-label">Presented to</p>
-    <div class="cert-name">{{ learner_name }}</div>
-    <p class="cert-meta">
-      For completing verified, auto-graded Linux &amp; DevOps virtual machine labs locally.<br>
-      Rank: <strong>Level {{ rewards.level }} — {{ rewards.rank }}</strong> · Total Earned: <strong>{{ rewards.xp }} XP</strong> · {{ cert.progress_text }}
-    </p>
+    <p>{{ cert.subtitle }}</p>
+    <div class="certificate-recipient">
+      <p>Presented to</p>
+      <strong>{{ learner_name }}</strong>
+      <p>{{ cert.progress_text }}</p>
+    </div>
+    <div class="study-between">
+      <span>Level {{ rewards.level }} · {{ rewards.rank }} · {{ rewards.xp }} XP</span>
+      <span>Local practice certificate</span>
+    </div>
   </section>
   {% endif %}
 </div>

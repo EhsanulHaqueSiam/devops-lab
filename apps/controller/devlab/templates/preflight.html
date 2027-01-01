@@ -1,11 +1,31 @@
 {% extends "base.html" %}
-{% block title %}Pre-flight · DevOps Lab{% endblock %}
+{% from "macros/icons.html" import icon %}
+{% block title %}System check · DevOps Lab{% endblock %}
 {% block content %}
-<div class="container">
-  <h1 style="margin:0 0 6px;font-size:26px">Pre-flight check</h1>
-  <p class="muted" style="margin:0 0 18px">Makes sure this machine can run the lab VMs: memory, CPU, disk, VirtualBox, Vagrant and virtualization settings.</p>
-  <div id="preflight" class="panel" hx-get="/preflight/results" hx-trigger="load" hx-swap="innerHTML">
-    <div class="muted">Running checks… (Vagrant is slow to start, give it a few seconds)</div>
+<div class="container study">
+  <div class="study-heading">
+    <div>
+      <h1>System check</h1>
+      <p>Check whether this computer can run the lab VMs.</p>
+    </div>
+    <a href="/" class="study-link">Roadmap {{ icon('next') }}</a>
   </div>
+  <section class="host-report" aria-label="System requirements"
+           hx-on::response-error="this.querySelector('[role=alert]').hidden = false"
+           hx-on::send-error="this.querySelector('[role=alert]').hidden = false"
+           hx-on::before-request="this.querySelector('[role=alert]').hidden = true">
+    <div class="study-between">
+      <h2>Local machine</h2>
+      <button class="btn" type="button" hx-get="/preflight/results" hx-trigger="load, click"
+              hx-target="#preflight" hx-disabled-elt="this" hx-indicator="#preflight">
+        Run again
+      </button>
+    </div>
+    <p hidden role="alert" class="alert fail">Could not reach the controller. Check the local server and run again.</p>
+    <div id="preflight" aria-live="polite">
+      <p class="study-loading">Checking Vagrant, VirtualBox and hardware…</p>
+      <noscript><a href="/api/preflight">View the system report as JSON</a></noscript>
+    </div>
+  </section>
 </div>
 {% endblock %}
