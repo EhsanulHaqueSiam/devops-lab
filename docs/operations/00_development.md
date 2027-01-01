@@ -30,6 +30,17 @@ To keep test data away from your own progress, set `DEVLAB_DATA_DIR` to another 
 
 The tests use a fake runtime, so they start no VM. They also check the lab files. [CI](../../.github/workflows/ci.yml) runs the same tests and a `bash -n` syntax check on the shell scripts.
 
+### Lint the browser scripts
+
+CI runs Oxlint with the Cloudflare preset. To run the same check, use Node.js 24 and the pnpm version in [package.json](../../package.json) from the repository root.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm lint
+```
+
+The portal runs without Node.js or a front-end build.
+
 ## Test a lab
 
 CI cannot boot a VM, so test lab changes by hand:

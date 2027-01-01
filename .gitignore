@@ -58,3 +58,6 @@ apps/controller/devlab/static/vendor/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# JavaScript development tools
+node_modules/
