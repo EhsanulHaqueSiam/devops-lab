@@ -1,0 +1,46 @@
+{% from "macros/icons.html" import icon, stage_icon, technology %}
+{% set covers = [
+  'servers', 'automation', 'compose', 'pipeline', 'provisioning', 'cluster',
+  'monitoring', 'gitops', 'security', 'incident', 'capstone'
+] %}
+{% set titles = {
+  'linux-service-rescue':'Linux service rescue', 'automation-log-watchdog':'Automate a log watchdog',
+  'compose-broken-app':'Debug Docker Compose', 'cicd-broken-pipeline':'Repair a CI/CD pipeline'
+} %}
+{% set extra_tools = {
+  'compose-broken-app':['nginx','redis'], 'cicd-broken-pipeline':['python'],
+  'devsecops-container-hardening':['python']
+} %}
+{% set labels = {'linux':'Linux', 'git':'Git', 'bash':'Bash', 'python':'Python', 'docker':'Docker',
+  'nginx':'nginx', 'redis':'Redis', 'opentofu':'OpenTofu', 'ansible':'Ansible',
+  'kubernetes':'Kubernetes', 'helm':'Helm', 'prometheus':'Prometheus'} %}
+
+{% macro artwork(stage=none) %}
+{% set scene = covers[stage] if stage is not none else 'workstation' %}
+<span class="lab-art art-{{ scene }}" aria-hidden="true">
+  <svg fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <use href="{{ static_url('linework.svg') }}#{{ scene }}"/>
+  </svg>
+</span>
+{% endmacro %}
+
+{% macro tool_row(lab) %}
+<span class="tool-row">
+  {% set tools = lab.tags + extra_tools.get(lab.id, []) %}
+  {% for tool in tools | unique if tool in labels %}
+    <span>{{ technology('gnubash' if tool == 'bash' else tool, 17) }}{{ labels[tool] }}</span>
+  {% endfor %}
+</span>
+{% endmacro %}
+
+{% macro preview_cards(labs) %}
+<div class="preview-grid">
+  {% for lab in labs %}
+    <a class="preview-card" href="/labs/{{ lab.id }}/preview" aria-label="Preview {{ titles.get(lab.id, lab.title) }}">
+      {{ artwork(lab.stage) }}
+      <span class="preview-name">{{ stage_icon(lab.stage, 21) }}{{ titles.get(lab.id, lab.title) }}</span>
+      <span class="preview-meta">{{ lab.estimated_minutes }} min &nbsp;·&nbsp; {{ lab.difficulty | capitalize }} {{ icon('next', 16) }}</span>
+    </a>
+  {% endfor %}
+</div>
+{% endmacro %}

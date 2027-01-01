@@ -18,7 +18,6 @@ def test_progress_lifecycle(tmp_path):
     row = store.get("lab")
     assert row["status"] == "completed" and row["attempts"] == 2 and row["completed_at"]
 
-    # A later failed attempt (e.g. after Reset) must not un-complete the lab.
     store.record_check("lab", CheckResult(passed=False, checks=[CheckItem("A", False)]))
     store.mark_started("lab")
     assert store.get("lab")["status"] == "completed"

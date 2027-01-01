@@ -1,107 +1,135 @@
 {% extends "base.html" %}
+{% from "macros/icons.html" import icon, stage_icon %}
+{% from "macros/course.html" import lab_link, topic_button, topics_progress %}
+{% from "macros/previews.html" import artwork, preview_cards, tool_row %}
 {% block title %}Roadmap · DevOps Lab{% endblock %}
-{% block main_class %}road-layout{% endblock %}
 {% block content %}
-<nav class="rail" aria-label="Learning tracks">
-  <h2>Roadmaps</h2>
-  <ol>
-    <li>
-      <a href="/roadmaps/linux">
-        <span class="no">L</span>
-        <span>Linux System Administrator</span>
-        <span class="st">13</span>
-      </a>
-    </li>
-    <li>
-      <a href="/" class="on" aria-current="page">
-        <span class="no">D</span>
-        <span>DevOps Roadmap</span>
-        <span class="st">11</span>
-      </a>
-    </li>
-    <li>
-      <span class="rail-disabled">
-        <span class="no">+</span>
-        <span>Coming soon</span>
-        <span class="st">Soon</span>
-      </span>
-    </li>
-  </ol>
-  <p class="note">Choose a roadmap track. Every stage links directly to a real local VirtualBox lab.</p>
-</nav>
-
-<section class="road">
-<div class="rh">
-  <h1>DevOps roadmap</h1>
-  <p>A step-by-step path from the Linux shell to running real systems. Select any topic to track progress, or click a stage box to open its hands-on lab.</p>
-  <div class="lg">
-    <span class="sw"></span>Not started
-    <span class="sw learn"></span>Learning
-    <span class="sw done"></span>Done
-    <span class="sw skip"></span>Skipped
-  </div>
-  <div id="roadmap-progress" class="rm-stats">
-    <strong>{{ topics_done }} / {{ topics_total }}</strong> topics done · <strong>{{ completed }} / {{ total }}</strong> hands-on labs completed
-  </div>
-</div>
-
-{% if errors %}
-<div class="container">
-  <div class="alert warn">
-    <strong>Some labs could not be loaded:</strong>
-    <ul>{% for e in errors %}<li><code>{{ e }}</code></li>{% endfor %}</ul>
-  </div>
-</div>
-{% endif %}
-
-<div class="map">
-  {% for node in roadmap %}
-  {% set labs = by_stage.get(node.stage, []) %}
-  {% set primary = labs[0] if labs else None %}
-  {% set p = progress.get(primary.id, {}).get('status', 'not_started') if primary else 'not_started' %}
-  {% set left_topics = node.topics | selectattr('side', 'equalto', 'left') | list %}
-  {% set right_topics = node.topics | selectattr('side', 'equalto', 'right') | list %}
-
-  <div class="row">
-    <div class="subs l">
-      {% for t in left_topics %}
-      {% set st = topic_status.get(t.id, 'todo') %}
-      <button id="topic-{{ t.id }}" type="button" class="nd sn {{ st }}"
-              hx-get="/topics/{{ t.id }}" hx-target="#drawer-body" hx-swap="innerHTML">{{ t.title }}</button>
-      {% endfor %}
-    </div>
-
-    {% if primary %}
-    <a class="nd mn {{ 'done' if p == 'completed' else 'learning' if p == 'in_progress' else '' }}" href="/labs/{{ primary.id }}">
-      {{ node.stage }}. {{ node.title }}{% if primary.tier != 'community' %}<em>Pro</em>{% endif %}
-      <span class="mn-lab">{{ primary.title }}</span>
-      <span class="mn-meta">{{ (primary.resources.get('memory_mb', 1024) / 1024) | round(1) }} GB RAM · {{ primary.estimated_minutes }}m</span>
-    </a>
+{% set current = all_progress.get(next_lab.id, {}) if next_lab else {} %}
+{% set last = current.get('last_result') %}
+{% set failed = last.checks | rejectattr('passed') | first if last else none %}
+<div class="roadmap">
+  {% if errors %}
+  <details class="alert warn"><summary>Some labs could not be loaded</summary>
+    <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <section class="feature">
+    <div>
+    {% if next_lab %}
+      <h1 {% if next_lab.title|length > 51 %}class="long-title"{% endif %}>{{ next_lab.title }}</h1>
+      <div class="featured-tools">
+        {{ tool_row(next_lab) }}
+        <span>{{ icon('clock',16) }}{{ next_lab.estimated_minutes }} min</span>
+        <span>{{ icon('cpu',16) }}{{ '%g'|format(next_lab.resources.get('memory_mb',1024)/1024) }} GB RAM</span>
+      </div>
+      <div class="feature-actions">
+        <a class="btn primary" href="/labs/{{ next_lab.id }}">{{ icon('term',18) }} {{ 'Resume lab' if current.status == 'in_progress' else 'Open lab' }} {{ icon('next',17) }}</a>
+        <a class="quick-practice preview-action" href="/labs/{{ next_lab.id }}/preview">{{ icon('eye',18) }} Preview</a>
+        {% if last and last.checks %}
+        <a class="latest-check" href="/labs/{{ next_lab.id }}#checks">
+          <span aria-hidden="true">{% for c in last.checks %}<i class="{{ 'complete' if c.passed }}"></i>{% endfor %}</span>
+          {{ last.checks | selectattr('passed') | list | length }}/{{ last.checks | length }} checks
+        </a>
+        {% endif %}
+      </div>
+    {% elif total %}
+      <h1>You passed every lab</h1>
+      <p>Review your checks or print your certificates.</p>
+      <a class="btn primary" href="/rewards">View rewards {{ icon('next') }}</a>
     {% else %}
-    <div class="nd mn">{{ node.stage }}. {{ node.title }}</div>
+      <h1>No labs found</h1>
+      <p>Check your labs folder and restart the controller.</p>
     {% endif %}
-
-    <div class="subs r">
-      {% for t in right_topics %}
-      {% set st = topic_status.get(t.id, 'todo') %}
-      <button id="topic-{{ t.id }}" type="button" class="nd sn {{ st }}"
-              hx-get="/topics/{{ t.id }}" hx-target="#drawer-body" hx-swap="innerHTML">{{ t.title }}</button>
-      {% endfor %}
     </div>
+    {{ artwork() }}
+  </section>
+  <section class="path-overview" id="previews" aria-labelledby="course-title">
+    <div class="course-heading">
+      <h2 id="course-title">DevOps roadmap</h2>
+      <a href="#stages" id="stage-switch" aria-controls="stages">{{ icon('list') }} <span>All {{ roadmap|length }} stages</span></a>
+    </div>
+    {{ preview_cards(featured_labs) }}
+  </section>
+  <div class="learning-summary">
+    <a href="/rewards">{{ icon('award',17) }}<span class="lab-tally">{{ completed }} of {{ total }} labs passed</span></a>
+    {% if has_practice %}<a href="/labs/compose-broken-app#practice">{{ icon('box',17) }} Practice without a VM {{ icon('next',15) }}</a>{% endif %}
   </div>
+  <div class="course-grid" id="stages">
+    <section aria-label="Stages">
+      <div class="stages">
+        <div class="stage-labels" aria-hidden="true"><span>Stage</span><span>Labs</span><span>Status</span></div>
+        {% for node in roadmap %}
+        {% set labs = by_stage.get(node.stage, []) %}
+        {% set done = stage_completed[node.stage] %}
+        {% set active = next_lab and next_lab.stage == node.stage %}
+        {% set passed = labs and done == labs|length %}
+        {% set started = labs | selectattr("id", "in", all_progress) | list | length > done %}
+        <details class="stage {{ 'passed' if passed else 'current' if active }}" id="stage-{{ node.stage }}" name="stage"
+                 {% if active and current.status == 'in_progress' %}open{% endif %}>
+          <summary>
+            <span class="stage-index">{{ '%02d'|format(node.stage) }}</span>
+            <span class="stage-symbol">{{ stage_icon(node.stage) }}</span>
+            <span class="stage-title">{{ node.title }}</span>
+            <span class="stage-info">
+              <span class="stage-count">{{ labs|length }} lab{{ 's' if labs|length != 1 }}</span>
+              <span class="stage-status">
+                {% if passed %}{{ icon('check',16) }} Passed
+                {% elif started %}{{ icon('half',15) }} In progress
+                {% elif active %}{{ icon('next',16) }} Up next
+                {% elif done %}{{ icon('half',15) }} {{ done }}/{{ labs|length }} passed
+                {% elif labs %}{{ icon('circle',13) }} Not started
+                {% else %}Topics only{% endif %}
+              </span>
+            </span>
+            {{ icon('chev',15) }}
+          </summary>
+          <div class="stage-body">
+            {% if active and failed %}
+            <a class="next-check" href="/labs/{{ next_lab.id }}#checks">
+              {{ icon('activity',17) }} <span>Next check <b>{{ failed.name }}</b></span> {{ icon('next',16) }}
+            </a>
+            {% endif %}
+            {% for lab in labs %}{{ lab_link(lab, all_progress) }}{% endfor %}
+            <h3>Topics</h3>
+            {% for topic in node.topics %}{{ topic_button(topic, topic_status.get(topic.id, 'todo')) }}{% endfor %}
+          </div>
+        </details>
+        {% endfor %}
+      </div>
+    </section>
+    <aside class="track-progress">
+      <div class="course-heading"><h2>Course progress</h2><strong>{{ (100 * completed / total) | round | int if total else 0 }}%</strong></div>
+      <div class="segments">
+        {% for node in roadmap %}{% for lab in by_stage[node.stage] %}
+          {% set st = all_progress.get(lab.id, {}).get('status', 'not_started') %}
+          <a href="/labs/{{ lab.id }}" class="{{ st }}" aria-label="{{ lab.title }}, {{ st | replace('_', ' ') }}" title="{{ lab.title }} · {{ st | replace('_', ' ') }}"></a>
+        {% endfor %}{% endfor %}
+      </div>
+      <div class="progress-values">
+        <span>{{ completed }} of {{ total }} labs</span>
+        {{ topics_progress(topics_done, topics_total) }}
+      </div>
+      {% if next_lab %}
+      <section class="machine">
+        <div class="course-heading"><h2>Lab environment</h2>
+          <span id="machine-state" data-lab="{{ next_lab.id }}" role="status"></span>
+        </div>
+        <dl>
+          <div><dt>{{ icon('server',16) }}Runtime</dt><dd>VirtualBox</dd></div>
+          <div><dt>{{ icon('cpu',16) }}Compute</dt><dd>{{ next_lab.resources.get('cpus', 1) }} vCPU · {{ '%g'|format(next_lab.resources.get('memory_mb', 1024)/1024) }} GB</dd></div>
+          <div><dt>{{ icon('box',16) }}Disk space</dt><dd>{{ next_lab.resources.get('disk_gb', 10) }} GB</dd></div>
+        </dl>
+      </section>
+      {% endif %}
+      <a class="course-resource" href="/preflight">{{ icon('settings',17) }}System check {{ icon('next',16) }}</a>
+      <a class="course-resource" href="/linux#commands">{{ icon('book',17) }}Linux reference {{ icon('next',16) }}</a>
 
-  {% if not loop.last %}<i class="link"></i>{% endif %}
-  {% endfor %}
+    </aside>
+  </div>
 </div>
-</section>
-
-<div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
-<aside id="topic-drawer" class="dr" aria-label="Topic details" hidden>
-  <button id="drawer-close" type="button" class="x">Close</button>
+<dialog class="topic-dialog" id="topic-drawer" aria-labelledby="topic-title">
+  <form method="dialog"><button aria-label="Close topic" class="close-topic">{{ icon('cross',20) }}</button></form>
   <div id="drawer-body"></div>
-</aside>
+</dialog>
 {% endblock %}
-
-{% block scripts %}
-<script src="{{ static_url('roadmap.js') if static_url is defined else '/static/roadmap.js' }}" defer></script>
-{% endblock %}
+{% block scripts %}<script src="{{ static_url('roadmap.js') }}" defer></script>{% endblock %}

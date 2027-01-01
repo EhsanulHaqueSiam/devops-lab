@@ -3,8 +3,8 @@ title: Fix a broken Docker Compose app
 stage: 2
 order: 1
 summary: >
-  A three-service app (nginx -> Python API -> Redis) was "deployed" with a broken
-  docker-compose.yml. Find and fix the faults until the hit counter works.
+  The hit counter is down. Fix docker-compose.yml so nginx can reach the Python
+  API and the API can update the counter in Redis.
 difficulty: beginner
 estimated_minutes: 30
 tier: community
@@ -13,7 +13,6 @@ resources:
   memory_mb: 2048
   cpus: 2
   disk_gb: 10
-# Files the controller uploads into the VM before running the checker.
 check:
   script: check.sh
   timeout_seconds: 60

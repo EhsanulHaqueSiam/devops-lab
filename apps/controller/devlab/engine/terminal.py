@@ -31,7 +31,7 @@ async def bridge(ws: WebSocket, lab: Lab, runtime: Runtime, cols: int = 100, row
     async def vm_to_browser() -> None:
         while True:
             data = await loop.run_in_executor(None, channel.recv, 32768)
-            if not data:  # shell exited
+            if not data:
                 break
             await ws.send_bytes(data)
 

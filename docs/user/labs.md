@@ -1,6 +1,6 @@
 # All labs
 
-Labs marked Pro are planned for a paid tier. The [plan](../PLAN.md#5-monetization-subscription-tiers) explains the tiers. The portal does not lock any lab in this repository.
+You can run every lab in this repository. Pro marks labs in a [proposed paid tier](../PLAN.md#proposed-subscription-tiers).
 
 ## Stage 0: Linux, Git and networking
 
@@ -10,7 +10,7 @@ Labs marked Pro are planned for a paid tier. The [plan](../PLAN.md#5-monetizatio
 | [Linux files, permissions, symlinks, tar and text processing](../../labs/linux-navigation-files/guide.md) | Beginner | 25 min | 1 GB | Community |
 | [Linux users, groups, ACLs, processes and swap storage](../../labs/linux-users-processes-storage/guide.md) | Beginner | 25 min | 1 GB | Community |
 | [Linux networking, DNS, SSH keys, rsync and firewall troubleshooting](../../labs/linux-networking-ssh-troubleshoot/guide.md) | Beginner | 25 min | 1 GB | Community |
-| [RHCSA Practice Lab: Users, SGID, Swap, systemd & Archive](../../labs/exam-rhcsa-mock/guide.md) | Intermediate | 45 min | 1 GB | Pro |
+| [RHCSA practice lab: users, SGID, swap, systemd and backups](../../labs/exam-rhcsa-mock/guide.md) | Intermediate | 45 min | 1 GB | Pro |
 
 ## Stage 1: Bash and Python automation
 
@@ -19,6 +19,8 @@ Labs marked Pro are planned for a paid tier. The [plan](../PLAN.md#5-monetizatio
 | [Build an automated log watchdog with Bash and Python](../../labs/automation-log-watchdog/guide.md) | Beginner | 30 min | 1 GB | Community |
 
 ## Stage 2: Docker and Compose
+
+Try the [browser exercise](./using-labs.md#practice-without-a-vm) to practice the three Compose settings before starting the VM.
 
 | Lab | Level | Time | RAM | Tier |
 | --- | --- | --- | --- | --- |
@@ -35,14 +37,14 @@ Labs marked Pro are planned for a paid tier. The [plan](../PLAN.md#5-monetizatio
 | Lab | Level | Time | RAM | Tier |
 | --- | --- | --- | --- | --- |
 | [Provision and configure a web server with OpenTofu and Ansible](../../labs/iac-opentofu-ansible/guide.md) | Intermediate | 40 min | 1.5 GB | Pro |
-| [RHCE Practice Lab: Ansible Roles, Jinja2 Templates & Playbooks](../../labs/exam-rhce-mock/guide.md) | Intermediate | 45 min | 1.5 GB | Pro |
+| [RHCE practice lab: Ansible roles, Jinja2 templates and playbooks](../../labs/exam-rhce-mock/guide.md) | Intermediate | 45 min | 1.5 GB | Pro |
 
 ## Stage 5: Kubernetes and Helm
 
 | Lab | Level | Time | RAM | Tier |
 | --- | --- | --- | --- | --- |
 | [Troubleshoot a broken Kubernetes Helm release](../../labs/k8s-helm-troubleshooting/guide.md) | Intermediate | 40 min | 2 GB | Pro |
-| [CKA Practice Lab: Deployments, ConfigMaps, Services & NetworkPolicy](../../labs/exam-cka-mock/guide.md) | Advanced | 50 min | 2 GB | Pro |
+| [CKA practice lab: Deployments, ConfigMaps, Services and NetworkPolicy](../../labs/exam-cka-mock/guide.md) | Advanced | 50 min | 2 GB | Pro |
 
 ## Stage 6: Observability
 
@@ -72,4 +74,4 @@ Labs marked Pro are planned for a paid tier. The [plan](../PLAN.md#5-monetizatio
 
 | Lab | Level | Time | RAM | Tier |
 | --- | --- | --- | --- | --- |
-| [Capstone: Deploy, monitor, harden, and back up a production stack](../../labs/capstone-full-stack-deploy/guide.md) | Advanced | 60 min | 2 GB | Pro |
+| [Capstone: deploy, monitor, harden and back up a production stack](../../labs/capstone-full-stack-deploy/guide.md) | Advanced | 60 min | 2 GB | Pro |

@@ -1,16 +1,16 @@
 # Rescue a broken Linux service and Git repo
 
-You inherited a small internal status page running on Ubuntu. After a hasty handover:
+The internal Ubuntu status page is down. Three problems prevent it from reporting the correct status:
 
 1. The `statuspage` systemd service fails to start.
-2. The firewall (`ufw`) blocks external requests to port **8081**.
-3. The config repository in `~/statuspage-config` still serves `"maintenance"` on `main`, even though a teammate already committed the fix on another branch.
+2. The firewall blocks external requests on port 8081.
+3. In `~/statuspage-config`, `main` still reports `"maintenance"`. A teammate committed the fix on another branch.
 
 ## Goal
 
-- `statuspage.service` is **active** and **enabled** on boot.
-- `ufw` allows inbound TCP traffic on port **8081**.
-- `~/statuspage-config` is on `main` with the `fix/enable-production` branch merged and a clean working tree.
+- The `statuspage.service` unit is active and starts at boot.
+- The firewall allows inbound TCP traffic on port 8081.
+- In `~/statuspage-config`, merge `fix/enable-production` into `main` and leave the working tree clean.
 - Running `curl -s http://127.0.0.1:8081/` returns:
 
 ```json
@@ -33,7 +33,7 @@ You inherited a small internal status page running on Ubuntu. After a hasty hand
    ls -la /opt/statuspage/
    ```
 
-3. Fix the permissions and the unit file, reload systemd, and enable + start the service:
+3. Fix the script permissions and the unit file. Reload systemd, then enable and start the service:
 
    ```bash
    sudo chmod +x /opt/statuspage/server.py
@@ -59,11 +59,11 @@ You inherited a small internal status page running on Ubuntu. After a hasty hand
    git merge fix/enable-production
    ```
 
-6. Verify with `curl -s http://127.0.0.1:8081/` and press **Check**.
+6. Verify with `curl -s http://127.0.0.1:8081/` and press **Check my work**.
 
 ## What you'll learn
 
-- Reading `systemctl status` and `journalctl` output to diagnose failed services
-- Fixing Linux file permissions and editing systemd unit files
-- Inspecting and updating `ufw` firewall rules
-- Inspecting branches and merging changes in Git
+- Use `systemctl status` and `journalctl` to find a startup error.
+- Correct file permissions and the service unit.
+- Check the firewall rules with `ufw`.
+- Find and merge a Git branch.

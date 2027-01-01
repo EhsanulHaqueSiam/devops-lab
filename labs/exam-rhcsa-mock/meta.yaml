@@ -1,11 +1,11 @@
 id: exam-rhcsa-mock
-title: RHCSA Practice Lab — Users, SGID, Swap, systemd & Archive
+title: "RHCSA practice lab: users, SGID, swap, systemd and backups"
 stage: 0
 order: 10
 summary: >
-  Hands-on RHCSA-style mock lab: configure users & sudoers, a collaborative SGID
-  directory, a persistent 256 MB swap file, a custom systemd HTTP service with
-  UFW, and a tar.gz backup archive.
+  Set up user access, sudo and a shared directory with SGID. Configure 256 MB of
+  persistent swap, run an HTTP service with systemd, open its firewall port and
+  create a backup archive.
 difficulty: intermediate
 estimated_minutes: 45
 tier: pro

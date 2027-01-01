@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Checker for linux-users-processes-storage.
 set -uo pipefail
 
 results='[]'

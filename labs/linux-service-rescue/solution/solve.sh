@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for linux-service-rescue.
 set -euo pipefail
 
 sudo chmod +x /opt/statuspage/server.py

@@ -1,33 +1,25 @@
 {% if session.status == 'running' %}
-<div class="vscode-bar">
-  <span class="small"><i class="dot ok"></i> VS Code connected to VM</span>
-  <div style="margin-left:auto;display:inline-flex;gap:6px">
-    <a class="btn small" href="{{ session.url }}" target="_blank" rel="noopener">Open in new tab ↗</a>
-    <button class="btn small danger" type="button"
-            hx-post="/labs/{{ lab.id }}/vscode/stop" hx-target="#vscode-pane" hx-swap="innerHTML">Stop VS Code</button>
-  </div>
+<div class="console-controls">
+  <span>VS Code connected</span>
+  <a href="{{ session.url }}" target="_blank" rel="noopener">Open in new tab</a>
+  <button class="ghost" type="button" hx-post="/labs/{{ lab.id }}/vscode/stop" hx-target="#vscode-pane">Stop VS Code</button>
 </div>
-<iframe class="vscode-frame" src="{{ session.url }}" title="VS Code in {{ lab.id }}" allow="clipboard-read; clipboard-write"></iframe>
+<iframe class="console-frame" src="{{ session.url }}" title="VS Code in {{ lab.id }}" allow="clipboard-read; clipboard-write"></iframe>
 {% elif session.status == 'starting' %}
-<div class="vscode-empty" hx-get="/labs/{{ lab.id }}/vscode" hx-trigger="every 2s" hx-target="#vscode-pane" hx-swap="innerHTML">
-  <h3>Starting VS Code…</h3>
+<div class="workspace-empty" hx-get="/labs/{{ lab.id }}/vscode" hx-trigger="every 2s" hx-target="#vscode-pane">
+  <h2>Starting VS Code…</h2>
   <p>{{ session.message or 'Preparing code-server inside the lab VM…' }}</p>
-  <p class="small" style="color:var(--tdim)">This refreshes automatically when ready.</p>
 </div>
 {% else %}
-<div class="vscode-empty">
-  <h3>In-Browser VS Code</h3>
-  <p>Edit files inside <code>{{ lab.id }}</code> with full syntax highlighting, file explorer, and integrated terminal powered by <code>code-server</code>.</p>
-  {% if session.error %}
-  <div class="alert fail" style="max-width:440px;text-align:left">{{ session.error }}</div>
-  {% endif %}
+<div class="workspace-empty">
+  <h2>VS Code in the browser</h2>
+  {% if session.error %}<p role="alert">{{ session.error }}</p>{% endif %}
   {% if vm_running %}
-  <button class="btn go" type="button"
-          hx-post="/labs/{{ lab.id }}/vscode/start" hx-target="#vscode-pane" hx-swap="innerHTML">Launch VS Code</button>
-  <p class="small" style="color:var(--tdim);margin-top:10px">First launch installs <code>code-server</code> inside the VM (~30–60s). Later launches open in seconds.</p>
+    <p>The first launch installs <code>code-server</code> in the VM. This can take about a minute.</p>
+    <button class="btn primary" type="button" hx-post="/labs/{{ lab.id }}/vscode/start"
+            hx-target="#vscode-pane" hx-indicator="#vscode-pane">Launch VS Code</button>
   {% else %}
-  <button class="btn go" type="button" disabled>Launch VS Code</button>
-  <p class="small" style="color:var(--tdim);margin-top:10px">Start the lab VM first using <strong>Start lab</strong> above.</p>
+    <p>Start the lab VM to edit its files here.</p>
   {% endif %}
 </div>
 {% endif %}

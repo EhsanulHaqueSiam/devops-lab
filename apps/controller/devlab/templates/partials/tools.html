@@ -1,50 +1,33 @@
-<div {% if any_installing %}hx-get="/labs/{{ lab.id }}/tools" hx-trigger="every 2s" hx-target="#tools-panel" hx-swap="innerHTML"{% endif %}>
+<div {% if any_installing %}hx-get="/labs/{{ lab.id }}/tools" hx-trigger="every 2s" hx-target="#tools-pane"{% endif %}>
   {% if not vm_running %}
-  <div class="alert warn">Start the lab VM first to install tools directly inside <code>{{ lab.id }}</code>. You can still expand any tool below to view its Ubuntu install steps.</div>
+  <p class="muted">Start the lab to install tools. You can read the installation commands now.</p>
   {% endif %}
-
   {% for category in ("DevOps", "Monitoring") %}
-  <h2 style="margin-top:16px">{{ category }} Tools</h2>
-  <div class="tool-grid">
-    {% for tool in tools if tool.category == category %}
-    {% set st = states[tool.id] %}
-    <div class="tool-card">
-      <div class="tool-head">
-        <div>
-          <strong>{{ tool.name }}</strong>
-          {% if tool.web_port %}<span class="cmd-badge">:{{ tool.web_port }}</span>{% endif %}
-          {% if st.status == 'installed' %}<span class="badge running">Installed</span>{% endif %}
-          {% if st.status == 'installing' %}<span class="badge busy">Installing…</span>{% endif %}
-          {% if st.status == 'error' %}<span class="badge failed">Failed</span>{% endif %}
-        </div>
-        <div class="tool-actions">
-          <button type="button" class="ghost"
-                  hx-post="/labs/{{ lab.id }}/tools/{{ tool.id }}/install"
-                  hx-target="#tools-panel" hx-swap="innerHTML"
-                  {% if not vm_running or st.status == 'installing' %}disabled{% endif %}>
-            {{ 'Installing…' if st.status == 'installing' else 'Reinstall' if st.status == 'installed' else 'Install in VM' }}
-          </button>
-          {% if tool.web_port %}
-          <button type="button" class="ghost tool-preview-btn"
-                  data-open-browser-port="{{ tool.web_port }}"
-                  data-open-browser-path="{{ tool.web_path }}"
-                  {% if not vm_running %}disabled{% endif %}>
-            🌐 Open :{{ tool.web_port }}
-          </button>
-          {% endif %}
-        </div>
-      </div>
-      <p class="small muted" style="margin:4px 0 8px">{{ tool.summary }}</p>
-      {% if st.message %}
-      <p class="small" style="margin:0 0 6px;color:{{ 'var(--ok)' if st.status == 'installed' else 'var(--fail)' if st.status == 'error' else 'var(--accent)' }}">{{ st.message }}</p>
+  <h2>{{ category }} tools</h2>
+  {% for tool in tools if tool.category == category %}
+  {% set state = states[tool.id] %}
+  <section class="tool-info">
+    <h3>{{ tool.name }} {% if tool.web_port %}<code>:{{ tool.web_port }}</code>{% endif %}</h3>
+    <p>{{ tool.summary }}</p>
+    {% if state.message %}<p class="small tool-{{ state.status }}">{{ state.message }}</p>{% endif %}
+    <div class="tool-actions">
+      <button type="button" class="ghost" hx-post="/labs/{{ lab.id }}/tools/{{ tool.id }}/install"
+              hx-target="#tools-pane" hx-disabled-elt="this" {% if not vm_running or state.status == 'installing' %}disabled{% endif %}>
+        {{ 'Installing…' if state.status == 'installing' else 'Reinstall' if state.status == 'installed' else 'Install in VM' }}
+      </button>
+      {% if tool.web_port %}
+      <button type="button" class="ghost" data-open-browser-port="{{ tool.web_port }}"
+              data-open-browser-path="{{ tool.web_path }}" {% if not vm_running %}disabled{% endif %}>
+        Open :{{ tool.web_port }}
+      </button>
       {% endif %}
-      <details>
-        <summary class="small">Install process (Ubuntu bash)</summary>
-        <pre class="log" style="max-height:140px">{{ tool.install_cmd }}</pre>
-        {% if st.output %}<pre class="log" style="max-height:140px">{{ st.output }}</pre>{% endif %}
-      </details>
     </div>
-    {% endfor %}
-  </div>
+    <details>
+      <summary>Installation commands</summary>
+      <pre class="log">{{ tool.install_cmd }}</pre>
+      {% if state.output %}<pre class="log">{{ state.output }}</pre>{% endif %}
+    </details>
+  </section>
+  {% endfor %}
   {% endfor %}
 </div>

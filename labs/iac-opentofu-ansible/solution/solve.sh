@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for iac-opentofu-ansible.
 set -euo pipefail
 
 sed -i 's/default = "staging"/default = "production"/' /home/vagrant/iac/tofu/main.tf

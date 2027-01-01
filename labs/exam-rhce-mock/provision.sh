@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision RHCE-style Ansible practice lab.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -10,11 +9,9 @@ mkdir -p /home/vagrant/rhce/roles
 chown -R vagrant:vagrant /home/vagrant/rhce
 
 cat > /etc/motd <<'EOF'
+  RHCE practice lab
 
-  RHCE Practice Lab (Independent Ansible Objective-Aligned Mock)
-  --------------------------------------------------------------
-  Workspace: ~/rhce
-  Complete all tasks in the Mock Exam Lab tab, then press Check my work.
-
+  Work in ~/rhce. Complete the Ansible tasks in the Practice lab tab
+  and select "Check my work".
 EOF
 echo "==> Provisioning complete"

@@ -1,12 +1,12 @@
-# RHCE Practice Lab (Ansible Mock Tasks)
+# RHCE practice lab: Ansible roles, Jinja2 templates and playbooks
 
-*Independent practice tasks aligned with public RHCE Ansible automation objectives.*
+Practice Ansible automation in `~/rhce`. These independent tasks cover public RHCE objectives.
 
-## Tasks (in `~/rhce`)
+## Tasks
 
-1. **Configuration & Inventory:** Create `~/rhce/ansible.cfg` (`inventory = ./inventory.ini`, `roles_path = ./roles`) and `~/rhce/inventory.ini` with a `[webservers]` group containing `localhost ansible_connection=local`.
-2. **Reusable Role & Template:** Create role `~/rhce/roles/webapp` with:
-   - `templates/index.html.j2` rendering `{{ app_banner }}`
-   - `tasks/main.yml` installing `nginx`, rendering the template to `/var/www/rhce/index.html`, and configuring nginx to listen on port **8096**.
-3. **Playbook:** Create `~/rhce/site.yml` targeting `webservers` (`become: true`), setting `app_banner: "RHCE Practice Passed"`, and applying the `webapp` role.
-4. **Execute & Verify:** Run `cd ~/rhce && ansible-playbook site.yml`, confirm `curl -s http://127.0.0.1:8096/` prints `RHCE Practice Passed`, and press **Check my work**.
+1. In `~/rhce/ansible.cfg`, set `inventory = ./inventory.ini` and `roles_path = ./roles`. In `~/rhce/inventory.ini`, add `localhost ansible_connection=local` to the `[webservers]` group.
+2. Create the role in `~/rhce/roles/webapp`. Use `templates/index.html.j2` to render `{{ app_banner }}`. In `tasks/main.yml`, install nginx, render the template to `/var/www/rhce/index.html` and configure nginx to listen on port 8096.
+3. Create `~/rhce/site.yml` for the `webservers` group. Set `become: true` and `app_banner: "RHCE Practice Passed"`. Apply the `webapp` role.
+4. Run `cd ~/rhce && ansible-playbook site.yml`. Verify that `curl -s http://127.0.0.1:8096/` prints `RHCE Practice Passed`.
+
+Press **Check my work** when you finish.

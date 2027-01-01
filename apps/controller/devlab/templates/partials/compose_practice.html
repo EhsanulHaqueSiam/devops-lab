@@ -1,0 +1,27 @@
+<div role="tabpanel" id="practice-pane" aria-labelledby="tab-practice" tabindex="0" hidden>
+  <h2>Repair the Compose file</h2>
+  <p>Fix these three settings to connect nginx, the API and Redis. This browser exercise leaves your VM and XP unchanged.</p>
+  <form id="compose-practice" autocomplete="off">
+    <div class="file-label">{{ icon('folder', 17) }} ~/app/docker-compose.yml</div>
+    <label>
+      <span>web · ports</span>
+      <input name="ports" value="{{ practice.ports }}" aria-describedby="ports-note" required spellcheck="false" autocapitalize="none">
+      <small id="ports-note">Enter the VM port first, then a colon and the container port. The site must answer on port 8080.</small>
+    </label>
+    <label>
+      <span>api · BIND_ADDR</span>
+      <input name="bind" value="{{ practice.bind }}" aria-describedby="bind-note" required spellcheck="false" autocapitalize="none">
+      <small id="bind-note">Let nginx reach the API over the container network.</small>
+    </label>
+    <label>
+      <span>api · REDIS_HOST</span>
+      <input name="redis" value="{{ practice.redis }}" aria-describedby="redis-note" required spellcheck="false" autocapitalize="none">
+      <small id="redis-note">Point the API at the Redis service.</small>
+    </label>
+    <div class="practice-actions">
+      <button type="submit" class="btn primary">{{ icon('check') }} Check settings</button>
+      <button type="reset" class="ghost">Start over</button>
+    </div>
+    <p role="status" id="practice-result"></p>
+  </form>
+</div>

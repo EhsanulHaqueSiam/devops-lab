@@ -1,14 +1,14 @@
 {% if job %}
-<div class="job-meta" data-job-status="{{ job.status }}" data-job-action="{{ job.action }}">
-  <span class="small">Last operation: <strong>{{ job.action }}</strong></span>
+<div class="job-meta" data-job-status="{{ job.status }}" data-job-action="{{ job.action }}"
+     {% if not job.done %}hx-get="/labs/{{ lab.id }}/job" hx-trigger="every 2s" hx-target="#job"{% endif %}>
+  <strong>{{ job.action | capitalize }} lab</strong>
   <span class="badge {{ job.status }}">{{ job.status }}</span>
 </div>
-{% if not job.done %}
-<div hx-get="/labs/{{ lab.id }}/job" hx-trigger="every 2s" hx-target="#job" hx-swap="innerHTML"></div>
+{% if job.error %}
+<div role="alert" class="alert fail">{{ job.error }} <a href="/preflight">Check system requirements</a></div>
 {% endif %}
-<pre class="log">{% for line in job.tail(300) %}{{ line }}
-{% endfor %}</pre>
-{% if job.error %}<div class="alert fail small">{{ job.error }}</div>{% endif %}
+{% if job.lines %}<pre class="log">{% for line in job.tail(300) %}{{ line }}
+{% endfor %}</pre>{% endif %}
 {% else %}
-<div class="muted small" data-job-status="idle">Operation logs (start, stop, reset, destroy) appear here.</div>
+<p class="muted" data-job-status="idle">VM logs appear here when you start, stop, reset or destroy the lab.</p>
 {% endif %}

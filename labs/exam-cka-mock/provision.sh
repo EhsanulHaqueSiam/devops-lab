@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision CKA-style Kubernetes practice lab (k3s).
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -21,10 +20,9 @@ for _ in $(seq 1 30); do
 done
 
 cat > /etc/motd <<'EOF'
+  CKA practice lab
 
-  CKA Practice Lab (Independent Kubernetes Objective-Aligned Mock)
-  ----------------------------------------------------------------
-  Cluster: k3s (kubectl ready). Complete all 5 tasks, then press Check my work.
-
+  Use kubectl on this k3s cluster to complete the five independent tasks
+  in the Practice lab tab. Select "Check my work" when you finish.
 EOF
 echo "==> Provisioning complete"

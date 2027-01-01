@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for gitops-argocd-sync.
 set -euo pipefail
 
 sed -i 's/replicas: 1/replicas: 3/' /home/vagrant/gitops-repo/manifests/deployment.yaml

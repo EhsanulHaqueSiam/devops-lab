@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for exam-rhcsa-mock.
 set -euo pipefail
 
 groupadd -f sysadmins

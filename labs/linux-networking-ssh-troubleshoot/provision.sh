@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 0 lab: Linux networking, DNS, SSH, rsync, and UFW.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 

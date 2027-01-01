@@ -1,6 +1,6 @@
 # Troubleshoot a broken Kubernetes Helm release
 
-A Helm chart (`~/charts/webapi`) was installed into namespace `devlab` on a local **k3s** cluster. None of the pods are Ready and the `webapi` Service has no endpoints.
+The `webapi` release runs in the `devlab` namespace on a local k3s cluster. Neither pod is ready, and the `webapi` Service has no endpoints. Check the Helm chart in `~/charts/webapi`.
 
 ## Goal
 
@@ -17,7 +17,7 @@ A Helm chart (`~/charts/webapi`) was installed into namespace `devlab` on a loca
    kubectl -n devlab describe pod -l app=webapi
    ```
 
-2. Fix `~/charts/webapi/values.yaml` (image tag `1.27-alpine`, readiness probe port `80`) and `~/charts/webapi/templates/service.yaml` (selector label `app: webapi`).
+2. In `~/charts/webapi/values.yaml`, set the image tag to `1.27-alpine` and the readiness probe port to `80`. In `~/charts/webapi/templates/service.yaml`, set the selector to `app: webapi`.
 3. Upgrade the Helm release and watch the rollout:
 
    ```bash
@@ -26,9 +26,9 @@ A Helm chart (`~/charts/webapi`) was installed into namespace `devlab` on a loca
    kubectl -n devlab get endpoints webapi
    ```
 
-4. Press **Check**.
+4. Press **Check my work**.
 
 ## What you'll learn
 
-- Diagnosing `ImagePullBackOff`, failing readiness probes, and selector mismatches with `kubectl describe`
-- Updating and rolling out Helm charts with `helm upgrade`
+- Use `kubectl describe` to distinguish an image pull error from a failed readiness probe.
+- Match a Service selector to pod labels and deploy the fix with `helm upgrade`.

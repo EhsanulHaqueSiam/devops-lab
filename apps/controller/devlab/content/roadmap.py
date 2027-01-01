@@ -1,4 +1,3 @@
-"""roadmap.sh/devops-aligned topic tree mapped onto the 11 curriculum stages."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -10,8 +9,8 @@ class Topic:
     stage: int
     title: str
     summary: str
-    side: str = "left"        # "left" | "right" branch off the stage spine
-    core: bool = True         # True = recommended core topic (like roadmap.sh)
+    side: str = "left"
+    core: bool = True
     skills: tuple[str, ...] = ()
 
     def to_dict(self) -> dict:
@@ -29,110 +28,110 @@ class StageNode:
 ROADMAP: tuple[StageNode, ...] = (
     StageNode(
         stage=0,
-        title="Linux, Git & Networking",
-        subtitle="OS fundamentals, terminal, permissions, systemd, firewalls, and version control.",
+        title="Linux, Git and networking",
+        subtitle="Find out why a Linux service will not start. Check permissions, network access and the Git history.",
         topics=(
-            Topic("linux-os", 0, "Linux & Permissions", "Users, groups, chmod/chown, filesystem layout, and process inspection.", "left", True, ("chmod", "chown", "ps / top", "journalctl")),
-            Topic("systemd-services", 0, "systemd & Services", "Writing, debugging, enabling, and reloading Linux background services.", "left", True, ("systemctl", "unit files", "logs")),
-            Topic("networking-firewalls", 0, "Networking & Firewalls", "TCP/IP, ports, DNS, HTTP/TLS basics, ss/curl, and UFW rules.", "right", True, ("ss -tulpn", "ufw", "DNS", "HTTP/TLS")),
-            Topic("git-vcs", 0, "Git & Branching", "Commits, branches, merges, rebasing, and collaborating via remotes.", "right", True, ("git branch", "git merge", "remotes")),
+            Topic("linux-os", 0, "Linux permissions", "Check which users can read, change or run a file. Use chmod and chown to correct access, and inspect the processes that use it.", "left", True, ("chmod", "chown", "ps / top", "journalctl")),
+            Topic("systemd-services", 0, "systemd services", "Read the service logs, fix the unit file and reload systemd. Check that the service starts after a reboot.", "left", True, ("systemctl", "unit files", "logs")),
+            Topic("networking-firewalls", 0, "Networking and firewalls", "Trace a request through DNS, TCP ports and the firewall. Use ss and curl to check where HTTP or TLS fails.", "right", True, ("ss -tulpn", "ufw", "DNS", "HTTP/TLS")),
+            Topic("git-vcs", 0, "Git branches", "Inspect commits, merge or rebase a branch and push the result to a shared repository.", "right", True, ("git branch", "git merge", "remotes")),
         ),
     ),
     StageNode(
         stage=1,
-        title="Bash & Python Automation",
-        subtitle="Scripting repetitive ops tasks, parsing logs, and scheduling jobs.",
+        title="Bash and Python automation",
+        subtitle="Write a script to count errors in a log and schedule it with cron.",
         topics=(
-            Topic("bash-scripting", 1, "Bash & Shell Tools", "Pipelines, exit codes, set -euo pipefail, awk, sed, and jq.", "left", True, ("bash", "awk / sed", "jq")),
-            Topic("python-ops", 1, "Python for DevOps", "Automating APIs, JSON/YAML parsing, file I/O, and CLI utilities.", "right", True, ("python3", "json", "pathlib", "subprocess")),
-            Topic("cron-timers", 1, "Cron & Scheduled Jobs", "Running recurring health checks, log parsers, and backups reliably.", "right", True, ("crontab", "systemd timers")),
+            Topic("bash-scripting", 1, "Bash and shell tools", "Use exit codes to detect failed commands in a pipeline. Extract fields with awk, edit text with sed and read JSON with jq.", "left", True, ("bash", "awk / sed", "jq")),
+            Topic("python-ops", 1, "Python for DevOps", "Write a command-line tool that reads files, calls an API and parses JSON or YAML.", "right", True, ("python3", "json", "pathlib", "subprocess")),
+            Topic("cron-timers", 1, "Cron and systemd timers", "Schedule health checks, log reports and backups. Check when a job last ran and whether it succeeded.", "right", True, ("crontab", "systemd timers")),
         ),
     ),
     StageNode(
         stage=2,
-        title="Containers & Docker Compose",
-        subtitle="Packaging apps cleanly, container networking, volumes, and multi-service stacks.",
+        title="Containers and Docker Compose",
+        subtitle="Build an image, publish a port and connect services on a Compose network.",
         topics=(
-            Topic("docker-basics", 2, "Dockerfiles & Images", "Layers, caching, multi-stage builds, ENTRYPOINT vs CMD.", "left", True, ("Dockerfile", "docker build", "registries")),
-            Topic("docker-networking", 2, "Container Networking", "Port publishing (HOST:CONTAINER), bind addresses, and DNS by service name.", "left", True, ("ports", "0.0.0.0", "bridge DNS")),
-            Topic("docker-compose", 2, "Docker Compose Stacks", "Multi-container apps, volumes, depends_on, and reverse proxies.", "right", True, ("docker compose", "nginx proxy", "volumes")),
+            Topic("docker-basics", 2, "Dockerfiles and images", "Inspect image layers and the build cache. Use a multi-stage build and choose what runs with ENTRYPOINT and CMD.", "left", True, ("Dockerfile", "docker build", "registries")),
+            Topic("docker-networking", 2, "Container networking", "Map a host port to a container port. Check the bind address and resolve other services by name.", "left", True, ("ports", "0.0.0.0", "bridge DNS")),
+            Topic("docker-compose", 2, "Docker Compose stacks", "Start several services together. Check their volumes, startup dependencies and reverse proxy configuration.", "right", True, ("docker compose", "nginx proxy", "volumes")),
         ),
     ),
     StageNode(
         stage=3,
-        title="CI/CD Pipelines",
-        subtitle="Automated testing, linting, building, and deploying on every push.",
+        title="CI/CD pipelines",
+        subtitle="Run tests and lint checks on each push. Deploy the build only if those checks pass.",
         topics=(
-            Topic("ci-testing", 3, "Automated Testing & Lint", "Running fast unit tests and linters automatically on every commit.", "left", True, ("pytest", "linters", "fail fast")),
-            Topic("cd-pipelines", 3, "Build & Deploy Pipelines", "Git hooks, GitHub Actions/Gitea Runners, artifacts, and rollbacks.", "right", True, ("pipelines", "artifacts", "git hooks")),
-            Topic("artifact-registries", 3, "Artifact Registries", "Versioning releases, container registries, and immutable builds.", "right", False, ("OCI registry", "semver")),
+            Topic("ci-testing", 3, "Automated tests and lint checks", "Run unit tests and lint checks on each commit. Stop the pipeline if either fails.", "left", True, ("pytest", "linters", "fail fast")),
+            Topic("cd-pipelines", 3, "Build and deployment pipelines", "Trigger builds with Git hooks, GitHub Actions or Gitea runners. Keep the previous artifact so you can roll back.", "right", True, ("pipelines", "artifacts", "git hooks")),
+            Topic("artifact-registries", 3, "Artifact registries", "Tag releases and store container images in a registry. Use an immutable identifier to deploy the same build again.", "right", False, ("OCI registry", "semver")),
         ),
     ),
     StageNode(
         stage=4,
-        title="IaC: OpenTofu & Ansible",
-        subtitle="Declarative infrastructure provisioning and idempotent configuration management.",
+        title="Infrastructure as code with OpenTofu and Ansible",
+        subtitle="Generate configuration with OpenTofu and apply it with Ansible. A second run should leave the server unchanged.",
         topics=(
-            Topic("opentofu-iac", 4, "OpenTofu / Terraform", "Providers, variables, state files, plan/apply workflows.", "left", True, ("tofu init", "tofu plan", "state")),
-            Topic("ansible-config", 4, "Ansible Config Management", "Inventories, playbooks, roles, templates, and idempotency.", "right", True, ("ansible-playbook", "inventory", "handlers")),
-            Topic("cloud-concepts", 4, "Cloud Foundations", "VPCs, IAM, object storage, and local cloud emulation.", "right", False, ("IAM", "VPC", "S3")),
+            Topic("opentofu-iac", 4, "OpenTofu and Terraform", "Configure providers and variables. Review the plan and check how applying it changes the state file.", "left", True, ("tofu init", "tofu plan", "state")),
+            Topic("ansible-config", 4, "Ansible configuration", "Use an inventory, roles and templates to configure hosts. Run the playbook twice to check that the second run changes nothing.", "right", True, ("ansible-playbook", "inventory", "handlers")),
+            Topic("cloud-concepts", 4, "Cloud basics", "Use a local emulator to explore private networks, access policies and object storage.", "right", False, ("IAM", "VPC", "S3")),
         ),
     ),
     StageNode(
         stage=5,
-        title="Kubernetes & Helm",
-        subtitle="Container orchestration, pods, services, probes, and package management.",
+        title="Kubernetes and Helm",
+        subtitle="Find out why a pod cannot start or receive traffic. Fix the chart and roll out a new release.",
         topics=(
-            Topic("k8s-workloads", 5, "Pods, Deployments & Probes", "Declarative workloads, rolling updates, readiness & liveness probes.", "left", True, ("kubectl", "Deployments", "readinessProbe")),
-            Topic("k8s-networking", 5, "Services & Ingress", "Label selectors, ClusterIP/NodePort, Endpoints, and DNS.", "left", True, ("Services", "Endpoints", "Ingress")),
-            Topic("helm-charts", 5, "Helm Charts & Releases", "Templating manifests, values.yaml overrides, upgrades, and rollbacks.", "right", True, ("helm upgrade", "values.yaml")),
-            Topic("service-mesh", 5, "Service Mesh Concepts", "mTLS, traffic shifting, and retries with Istio/Linkerd/Envoy.", "right", False, ("mTLS", "Envoy")),
+            Topic("k8s-workloads", 5, "Pods, Deployments and probes", "Roll out a Kubernetes Deployment. Use readiness probes to control traffic and liveness probes to detect a stalled container.", "left", True, ("kubectl", "Deployments", "readinessProbe")),
+            Topic("k8s-networking", 5, "Services and Ingress", "Match a Service selector to pod labels and inspect its endpoints. Check DNS, ClusterIP and NodePort access.", "left", True, ("Services", "Endpoints", "Ingress")),
+            Topic("helm-charts", 5, "Helm charts and releases", "Render a chart with overrides in values.yaml. Upgrade a release and roll it back if the change fails.", "right", True, ("helm upgrade", "values.yaml")),
+            Topic("service-mesh", 5, "Service meshes", "Explore mutual TLS, traffic splitting and retries with Istio, Linkerd or Envoy.", "right", False, ("mTLS", "Envoy")),
         ),
     ),
     StageNode(
         stage=6,
-        title="Observability & Monitoring",
-        subtitle="Metrics, dashboards, centralized logs, and actionable alerts.",
+        title="Monitoring and observability",
+        subtitle="Use metrics and logs to diagnose service failures. Set alerts for conditions that need a response.",
         topics=(
-            Topic("prometheus-metrics", 6, "Prometheus & Metrics", "Scrape targets, /metrics exposition format, and PromQL queries.", "left", True, ("Prometheus", "PromQL", "exporters")),
-            Topic("alerting-rules", 6, "Alerting & SLOs", "Writing alert rules, severity labels, and avoiding alert fatigue.", "left", True, ("alerts.yml", "Alertmanager", "SLOs")),
-            Topic("grafana-logging", 6, "Grafana & Log Aggregation", "Visualizing metrics and centralizing logs with Loki / OpenTelemetry.", "right", True, ("Grafana", "Loki", "OpenTelemetry")),
+            Topic("prometheus-metrics", 6, "Prometheus metrics", "Inspect the metrics endpoint and its scrape target. Query the samples with PromQL.", "left", True, ("Prometheus", "PromQL", "exporters")),
+            Topic("alerting-rules", 6, "Alerts and service level objectives", "Set thresholds and severity levels for alerts. Check whether each alert calls for action.", "left", True, ("alerts.yml", "Alertmanager", "SLOs")),
+            Topic("grafana-logging", 6, "Grafana and centralized logs", "Build a Grafana dashboard. Use Loki and OpenTelemetry to collect and search service logs.", "right", True, ("Grafana", "Loki", "OpenTelemetry")),
         ),
     ),
     StageNode(
         stage=7,
         title="GitOps",
-        subtitle="Git as the single source of truth with continuous cluster reconciliation.",
+        subtitle="Change the manifests in Git and check that the cluster matches them after the next sync.",
         topics=(
-            Topic("gitops-principles", 7, "Declarative Desired State", "Storing all cluster manifests in Git and eliminating manual kubectl drift.", "left", True, ("declarative", "drift detection")),
-            Topic("argocd-reconcilers", 7, "Sync Loops (Argo CD / Flux)", "Pull-based controllers that continuously reconcile Git to Kubernetes.", "right", True, ("Argo CD", "Flux", "reconciliation")),
+            Topic("gitops-principles", 7, "Desired state in Git", "Store cluster manifests in Git. Check which manual changes the next sync will overwrite.", "left", True, ("declarative", "drift detection")),
+            Topic("argocd-reconcilers", 7, "Argo CD and Flux", "Follow a controller as it pulls a change from Git and applies it to Kubernetes.", "right", True, ("Argo CD", "Flux", "reconciliation")),
         ),
     ),
     StageNode(
         stage=8,
-        title="DevSecOps & Secrets",
-        subtitle="Container hardening, least privilege, and secret management.",
+        title="Container security and secrets",
+        subtitle="Limit what a container can access and keep credentials out of its image.",
         topics=(
-            Topic("container-hardening", 8, "Container Hardening", "Pinned base images, non-root users, read-only filesystems, image scanning.", "left", True, ("non-root USER", "pinned tags", "Trivy")),
-            Topic("secret-management", 8, "Secret Management", "Removing hardcoded secrets, mounted secret files, Vault, and SOPS.", "right", True, ("/run/secrets", "Vault", "SOPS")),
+            Topic("container-hardening", 8, "Container hardening", "Pin the base image, run the service as a non-root user and scan the image. Check whether the root filesystem can be read-only.", "left", True, ("non-root USER", "pinned tags", "Trivy")),
+            Topic("secret-management", 8, "Secret management", "Replace credentials in source code with mounted files. Explore how Vault and SOPS manage secrets.", "right", True, ("/run/secrets", "Vault", "SOPS")),
         ),
     ),
     StageNode(
         stage=9,
-        title="Reliability, Chaos & SRE",
-        subtitle="Incident triage, fault injection, disk/CPU recovery, and blameless postmortems.",
+        title="Reliability and incident response",
+        subtitle="Restore service during a simulated outage. Record what failed and how to prevent a repeat.",
         topics=(
-            Topic("incident-triage", 9, "Live Incident Triage", "Diagnosing 502s, runaway processes, and disk exhaustion under pressure.", "left", True, ("502 triage", "disk recovery", "runbooks")),
-            Topic("postmortems-chaos", 9, "Postmortems & Chaos", "Root-cause analysis, blameless postmortems, and preventative action items.", "right", True, ("postmortem", "chaos engineering")),
+            Topic("incident-triage", 9, "Incident triage", "Trace a 502 response to its upstream service. Identify runaway processes and free disk space.", "left", True, ("502 triage", "disk recovery", "runbooks")),
+            Topic("postmortems-chaos", 9, "Postmortems and fault injection", "Reproduce a fault in a controlled lab. Document its cause, impact and follow-up work without blaming individuals.", "right", True, ("postmortem", "chaos engineering")),
         ),
     ),
     StageNode(
         stage=10,
-        title="Production Capstone",
-        subtitle="Combine Git, containers, reverse proxy, monitoring, and automated backups.",
+        title="Production capstone",
+        subtitle="Deploy a service behind a reverse proxy. Monitor it, schedule backups and track the configuration in Git.",
         topics=(
-            Topic("capstone-architecture", 10, "End-to-End Production Stack", "Operate, monitor, back up, and version-control a complete stack.", "left", True, ("Compose", "Prometheus", "cron", "Git")),
-            Topic("capstone-readiness", 10, "Production Readiness Review", "Verify health checks, observability, backups, and clean Git history.", "right", True, ("readiness", "verification")),
+            Topic("capstone-architecture", 10, "Operate a production stack", "Deploy a service, monitor it and schedule backups. Keep its configuration in Git.", "left", True, ("Compose", "Prometheus", "cron", "Git")),
+            Topic("capstone-readiness", 10, "Production readiness review", "Verify that health checks pass, metrics arrive and backups run. Check for uncommitted changes.", "right", True, ("readiness", "verification")),
         ),
     ),
 )

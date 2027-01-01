@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 8 lab: DevSecOps container hardening & secrets.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -19,7 +18,6 @@ rm -rf /home/vagrant/secapp
 mkdir -p /home/vagrant/secapp/secrets
 
 cat > /home/vagrant/secapp/app.py <<'PY'
-"""Small API that reads its secret from /run/secrets/api_secret (fallback: env)."""
 import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -54,16 +52,13 @@ if __name__ == "__main__":
 PY
 
 cat > /home/vagrant/secapp/Dockerfile <<'DOCKER'
-# Fault 1: unpinned :latest tag (change to python:3.12-alpine)
 FROM python:latest
 
-# Fault 2: hardcoded secret baked into image layer!
 ENV API_SECRET="super-secret-prod-token-999"
 
 WORKDIR /app
 COPY app.py /app/app.py
 
-# Fault 3: runs as root (no non-root USER)
 EXPOSE 8088
 CMD ["python", "-u", "/app/app.py"]
 DOCKER
@@ -74,7 +69,6 @@ services:
     build: .
     ports:
       - "8088:8088"
-    # Fault 4: secret file is not mounted at /run/secrets/api_secret:ro
     restart: unless-stopped
 YAML
 
@@ -85,9 +79,9 @@ chown -R vagrant:vagrant /home/vagrant/secapp
 
 cat > /etc/motd <<'EOF'
 
-  DevOps Lab: DevSecOps Container Hardening
+  DevOps Lab: Container security
   -----------------------------------------
-  Project lives in ~/secapp.
+  Work in ~/secapp.
   Pin the base image, remove the hardcoded secret, run as a non-root user,
   mount the secret read-only, and start with `docker compose up -d --build`.
 

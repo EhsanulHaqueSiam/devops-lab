@@ -17,12 +17,12 @@ def test_roadmap_page(client):
 def test_lab_page_renders_guide(client):
     r = client.get(f"/labs/{LAB}")
     assert r.status_code == 200
-    assert "<table>" in r.text  # markdown tables are enabled
+    assert "<table>" in r.text
     assert "/static/lab.js" in r.text
-    assert "http://127.0.0.1:18080/" in r.text  # auto-detected forwarded_port link
+    assert "http://127.0.0.1:18080/" in r.text
     assert "Reveal next hint" in r.text
-    assert "/labs/automation-log-watchdog" in r.text  # prev lab link
-    assert "/labs/cicd-broken-pipeline" in r.text     # next lab link
+    assert "/labs/automation-log-watchdog" in r.text
+    assert "/labs/cicd-broken-pipeline" in r.text
 
 
 def test_unknown_lab_is_404(client):
@@ -53,7 +53,7 @@ def test_start_job_runs_and_triggers_refresh(client, app, runtime):
 
 
 def test_failed_job_reports_error(client, app):
-    client.post(f"/labs/{LAB}/actions/reset")  # VM doesn't exist yet
+    client.post(f"/labs/{LAB}/actions/reset")
     job = wait_for_job(app, LAB)
     assert job.status == "failed" and "press Start" in job.error
 
@@ -71,7 +71,6 @@ def test_check_passes_and_completes_lab(client, runtime):
     runtime.states[LAB] = "running"
     r = client.post(f"/labs/{LAB}/check")
     assert "All checks passed" in r.text
-    # the checker is uploaded with LF endings and run with sudo
     (remote, script), = runtime.last_upload.items()
     assert remote.startswith("/tmp/") and b"\r\n" not in script
     assert runtime.last_command.startswith(f"sudo bash {remote}")
@@ -89,7 +88,7 @@ def test_check_failure_shows_hints(client, runtime):
 def test_status_warns_when_another_vm_is_running(client, runtime):
     runtime.states["linux-service-rescue"] = "running"
     r = client.get(f"/labs/{LAB}/status")
-    assert "Another lab VM is currently running" in r.text
+    assert "Another lab VM is running" in r.text
     assert "linux-service-rescue" in r.text
     assert client.get(f"/api/labs/{LAB}/status").json()["other_running"] == ["linux-service-rescue"]
 
@@ -108,14 +107,14 @@ def test_terminal_reports_connection_errors(client, runtime):
 
 def test_linux_learn_pages_and_api(client):
     rm = client.get("/roadmaps/linux")
-    assert rm.status_code == 200 and "Linux System Administrator roadmap" in rm.text and "Phase 1" in rm.text
+    assert rm.status_code == 200 and "Linux administration roadmap" in rm.text and "Phase 1" in rm.text
 
     r = client.get("/linux")
-    assert r.status_code == 200 and "Shell &amp; Command Line Basics" in r.text and "Linux Sysadmin (0/13)" in r.text
-    assert "Linux Command Reference" in r.text and "cmd-search" in r.text
+    assert r.status_code == 200 and "Shell and command line basics" in r.text and "Linux administration (0/13)" in r.text
+    assert "Linux command reference" in r.text and "cmd-search" in r.text
 
     r = client.post("/linux/shell-cli-basics/status/done")
-    assert r.status_code == 200 and "Linux Sysadmin (1/13)" in r.text
+    assert r.status_code == 200 and "Linux administration (1/13)" in r.text
 
     api = client.get("/api/linux").json()
     assert api["total"] == 13 and api["done"] == 1
@@ -129,23 +128,21 @@ def test_home_page(client):
     r = client.get("/home")
     assert r.status_code == 200
     assert "DevOps labs in your browser" in r.text
-    assert "Start room" in r.text
+    assert 'href="/labs/compose-broken-app"' in r.text and 'href="/preflight"' in r.text
 
 
 def test_vscode_endpoints(client, runtime):
-    # Stopped VM -> launch button disabled, starting returns error
     r = client.get(f"/labs/{LAB}/vscode")
-    assert r.status_code == 200 and "In-Browser VS Code" in r.text
+    assert r.status_code == 200 and "VS Code in the browser" in r.text
     r = client.post(f"/labs/{LAB}/vscode/start")
     assert "Start the lab VM" in r.text
     assert client.get(f"/api/labs/{LAB}/vscode").json()["status"] == "stopped"
 
-    # Running VM -> stop endpoint resets cleanly
     runtime.states[LAB] = "running"
     r = client.get(f"/labs/{LAB}/vscode")
     assert "Launch VS Code" in r.text and "disabled" not in r.text
     r = client.post(f"/labs/{LAB}/vscode/stop")
-    assert r.status_code == 200 and "In-Browser VS Code" in r.text
+    assert r.status_code == 200 and "VS Code in the browser" in r.text
 
 
 def test_tools_and_browser_view_endpoints(client, runtime):
@@ -159,7 +156,7 @@ def test_tools_and_browser_view_endpoints(client, runtime):
     assert client.post(f"/labs/{LAB}/tools/nope/install").status_code == 404
 
     r = client.get(f"/labs/{LAB}/browser")
-    assert r.status_code == 200 and "VM Browser Run View" in r.text and "Prometheus :9090" in r.text
+    assert r.status_code == 200 and "Preview a service" in r.text and "Prometheus :9090" in r.text
 
     r = client.post(f"/labs/{LAB}/browser/open", data={"port": 9090, "path": "/graph"})
     assert r.status_code == 200 and "Start the lab VM" in r.text
@@ -172,21 +169,18 @@ def test_rewards_xp_badges_and_certificates(client, runtime):
     assert "Certificate name:" not in guest_rewards.text
     assert client.get("/api/rewards").json()["xp"] == 0
 
-    # Guest cannot set certificate name -> redirected to login
     r = client.post("/rewards/profile", data={"name": "Alex DevOps"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/login"
 
-    # Complete compose-broken-app on first try -> 100 XP + 25 First-Try bonus = 125 XP
     runtime.states[LAB] = "running"
     r = client.post(f"/labs/{LAB}/check")
-    assert "+100 XP earned!" in r.text and "+25 XP First-Try Ace bonus!" in r.text
+    assert "+100 XP earned." in r.text and "+25 XP First-Try Ace bonus." in r.text
 
     rew = client.get("/api/rewards").json()
     assert rew["xp"] == 125 and rew["level"] == 1
     unlocked = {b["id"] for b in rew["badges"] if b["unlocked"]}
     assert {"first-lab", "first-try", "docker-tamer"}.issubset(unlocked)
 
-    # Signed-in user sees certificate name form and can save display name
     r = client.post(
         "/signup",
         data={"name": "Alex", "email": "alex@example.com", "password": "secret1", "confirm": "secret1"},
@@ -199,7 +193,6 @@ def test_rewards_xp_badges_and_certificates(client, runtime):
     assert client.get("/rewards/certificate/linux-sysadmin").status_code == 200
     assert client.get("/rewards/certificate/nope").status_code == 404
 
-    # After logging out, certificate name bar is hidden and previous name is not shown
     client.post("/logout", follow_redirects=False)
     after_logout = client.get("/rewards")
     assert after_logout.status_code == 200
@@ -212,30 +205,25 @@ def test_signup_login_logout_and_account(client):
     assert client.get("/signup").status_code == 200
     assert client.get("/login").status_code == 200
 
-    # Password mismatch rejected
     r = client.post("/signup", data={"name": "Sam", "email": "sam@example.com", "password": "secret1", "confirm": "wrong"})
     assert r.status_code == 200 and "do not match" in r.text
 
-    # Valid signup sets session cookie and logs in
     r = client.post("/signup", data={"name": "Sam", "email": "sam@example.com", "password": "secret1", "confirm": "secret1"}, follow_redirects=False)
     assert r.status_code == 303 and "devlab_session" in r.cookies
     me = client.get("/api/me").json()
     assert me["authenticated"] is True and me["user"]["email"] == "sam@example.com"
     acc = client.get("/account").text
-    assert "Sam" in acc and "DevOps Laptop Sticker Wall" in acc
-    assert "Exams &amp; Certification Labs" in acc and "RHCSA" in acc and "RHCE" in acc and "CKA" in acc
+    assert "Sam" in acc and "Lab stickers" in acc
+    assert "Practice exams and certifications" in acc and "RHCSA" in acc and "RHCE" in acc and "CKA" in acc
     assert "/exams/rhcsa" in acc and "/certifications/cka" in acc
 
-    # Customize role & bio on profile page
     r = client.post("/account/profile", data={"role": "Platform SRE", "bio": "Building local labs"}, follow_redirects=True)
     assert r.status_code == 200 and "Platform SRE" in r.text and "Building local labs" in r.text
 
-    # Logout clears session
     r = client.post("/logout", follow_redirects=False)
     assert r.status_code == 303
     assert client.get("/api/me").json()["authenticated"] is False
 
-    # Wrong password rejected, right password logs back in
     r = client.post("/login", data={"email": "sam@example.com", "password": "bad"})
     assert r.status_code == 200 and "Invalid email or password" in r.text
     r = client.post("/login", data={"email": "sam@example.com", "password": "secret1"}, follow_redirects=False)
@@ -247,9 +235,8 @@ def test_exams_and_certification_tracks(client):
         c = client.get(f"/certifications/{slug}")
         assert c.status_code == 200 and code in c.text and "Objectives and practice checklist" in c.text
         r = client.get(f"/exams/{slug}")
-        assert r.status_code == 200 and code in r.text and "Mock Exam Lab" in r.text
+        assert r.status_code == 200 and code in r.text and "Practice lab" in r.text
 
-    # Toggle an individual checklist objective via htmx
     t = client.post("/exams/rhcsa/objectives/0/0")
     assert t.status_code == 200 and "<strong>1</strong> of" in t.text
 
@@ -267,13 +254,13 @@ def test_exams_and_certification_tracks(client):
 def test_topic_drawer_and_status_toggle(client):
     r = client.get("/topics/docker-compose")
     assert r.status_code == 200
-    assert "Docker Compose Stacks" in r.text
+    assert "Docker Compose stacks" in r.text
     assert "Fix a broken Docker Compose app" in r.text
 
     r = client.post("/topics/docker-compose/status/done")
     assert r.status_code == 200
     assert 'hx-swap-oob="outerHTML"' in r.text
-    assert "1 / " in r.text  # topics learned counter incremented
+    assert "1 / " in r.text
 
     api = client.get("/api/roadmap").json()
     assert api["topics_done"] == 1

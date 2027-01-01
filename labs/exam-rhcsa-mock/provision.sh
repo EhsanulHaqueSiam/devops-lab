@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision RHCSA-style practice lab.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -13,10 +12,9 @@ ufw allow 22/tcp
 ufw --force enable
 
 cat > /etc/motd <<'EOF'
+  RHCSA practice lab
 
-  RHCSA Practice Lab (Independent Objective-Aligned Mock)
-  -------------------------------------------------------
-  Complete all 5 objectives in the Mock Exam Lab tab, then press Check my work.
-
+  Complete the five tasks in the Practice lab tab.
+  Select "Check my work" when you finish.
 EOF
 echo "==> Provisioning complete"

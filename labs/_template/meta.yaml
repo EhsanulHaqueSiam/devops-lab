@@ -1,6 +1,6 @@
 id: my-new-lab            # must match the folder name
 title: Short, action-oriented title
-stage: 0                  # 0-10, see docs/PLAN.md
+stage: 0
 order: 1                  # position within the stage
 summary: One or two sentences shown on the roadmap card.
 difficulty: beginner      # beginner | intermediate | advanced

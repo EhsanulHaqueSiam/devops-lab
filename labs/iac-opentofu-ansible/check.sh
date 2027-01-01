@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Checker for Stage 4: OpenTofu + Ansible.
 set -uo pipefail
 
 GEN=/home/vagrant/iac/generated/app.json
@@ -12,7 +11,6 @@ add() {
     '. + [{name: $n, passed: $p, message: $m, hint: $h}]' <<<"$results")
 }
 
-# 1. OpenTofu applied and generated app.json
 if [ -f "$STATE" ] && [ -f "$GEN" ]; then
   add "OpenTofu state & output exist" true "Found terraform.tfstate and generated/app.json." ""
 else
@@ -20,7 +18,6 @@ else
     "Inside ~/iac/tofu, run: tofu init && tofu apply -auto-approve"
 fi
 
-# 2. Generated metadata has production + port 8082
 env_val=$(jq -r '.environment // empty' "$GEN" 2>/dev/null || true)
 port_val=$(jq -r '.port // empty' "$GEN" 2>/dev/null || true)
 if [ "$env_val" = "production" ] && [ "$port_val" = "8082" ]; then
@@ -30,7 +27,6 @@ else
     "Update the default values in ~/iac/tofu/main.tf to environment='production' and app_port=8082, then re-run tofu apply."
 fi
 
-# 3. nginx is running and serving the OpenTofu JSON on port 8082
 body=$(curl -s --max-time 3 "$URL" 2>/dev/null || true)
 served_env=$(jq -r '.environment // empty' <<<"$body" 2>/dev/null || true)
 served_mgr=$(jq -r '.managed_by // empty' <<<"$body" 2>/dev/null || true)

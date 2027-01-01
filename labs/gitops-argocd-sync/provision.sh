@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Provision Stage 7 lab: k3s + declarative GitOps reconciliation controller.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -79,7 +78,6 @@ su - vagrant -c '
   git push -u origin main
 '
 
-# Lightweight Argo CD-style reconciliation loop (polls origin/main every 5s and reconciles drift)
 cat > /usr/local/bin/gitops-reconciler.sh <<'SYNC'
 #!/usr/bin/env bash
 set -uo pipefail
@@ -119,11 +117,10 @@ systemctl daemon-reload
 systemctl enable --now gitops-sync.service
 
 cat > /etc/motd <<'EOF'
+  DevOps Lab: Sync Kubernetes with Git
 
-  DevOps Lab: GitOps Declarative Sync
-  -----------------------------------
-  Repo: ~/gitops-repo   Remote: /srv/git/gitops.git   Namespace: gitops-app
-  Scale storefront to 3 replicas and set APP_ENV=production via Git commit + push.
-
+  Edit the manifests in ~/gitops-repo to run three storefront replicas
+  with APP_ENV=production. Commit and push to /srv/git/gitops.git.
+  Check the gitops-app namespace after the next sync.
 EOF
 echo "==> Provisioning complete"

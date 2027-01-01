@@ -1,6 +1,6 @@
 # Provision and configure a web server with OpenTofu and Ansible
 
-Infrastructure as Code (IaC) often pairs **OpenTofu** (declarative provisioning) with **Ansible** (server configuration). In `~/iac`, you have a broken OpenTofu project and a broken Ansible playbook.
+In `~/iac`, OpenTofu generates a JSON file and Ansible configures nginx to serve it. Both configurations contain errors. Fix them so the server returns the production settings on port 8082.
 
 ## Goal
 
@@ -30,10 +30,10 @@ Infrastructure as Code (IaC) often pairs **OpenTofu** (declarative provisioning)
    ansible-playbook -i inventory.ini site.yml
    ```
 
-3. Test `curl -s http://localhost:8082/` and press **Check**.
+3. Test `curl -s http://localhost:8082/` and press **Check my work**.
 
 ## What you'll learn
 
-- Initializing, planning, and applying OpenTofu configurations
-- Passing IaC outputs into Ansible configuration management
-- Writing idempotent Ansible tasks for `nginx`
+- Initialize an OpenTofu project, review the plan and apply it.
+- Use OpenTofu output in an Ansible playbook.
+- Configure nginx so a second playbook run leaves the server unchanged.

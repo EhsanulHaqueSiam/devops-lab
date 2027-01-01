@@ -9,11 +9,11 @@
 | Free disk | 10 GB | 20 GB or more |
 | Software | [VirtualBox 7](https://www.virtualbox.org/wiki/Downloads), [Vagrant 2.3+](https://developer.hashicorp.com/vagrant/install), Python 3.10+ | |
 
-Windows, Linux and Intel macOS are supported. The lab boxes are x86_64, so Apple silicon Macs cannot run them yet.
+The lab boxes require an x86_64 computer running Windows, Linux or Intel macOS. On Apple silicon, [start the portal without a VM](#start-the-portal-without-a-vm).
 
 ## Run the installer
 
-Run these commands from the repository root.
+Run the command for your operating system in the repository root.
 
 ```bash
 # Linux and Intel macOS
@@ -27,13 +27,9 @@ bash scripts/install.sh --start
 
 On Windows you can also double-click `scripts\install.bat`.
 
-The installer does five things:
+The installer checks for Python, VirtualBox and Vagrant. It creates `.venv`, installs the Python dependencies and downloads htmx, Motion and xterm.js for offline use.
 
-1. Checks for Python, VirtualBox and Vagrant.
-2. Creates `.venv` and installs the Python dependencies.
-3. Downloads htmx and xterm.js so the portal can serve them offline.
-4. Downloads the `bento/ubuntu-22.04` Vagrant box, about 1 GB.
-5. Runs the pre-flight check.
+On a supported computer with Vagrant installed, the installer downloads the `bento/ubuntu-22.04` box unless you skip it. The download is about 1 GB. The final system check reports any problems that could prevent a VM from starting.
 
 | Linux and macOS | Windows | What it does |
 | --- | --- | --- |
@@ -41,10 +37,16 @@ The installer does five things:
 | `--skip-box` | `-SkipBox` | Leaves the box download until the first lab start |
 | `--dev` | `-Dev` | Also installs the test dependencies |
 
-## Start the portal again
+## Start the portal without a VM
+
+With Python 3.10 or later, you can skip the installer and use the [launcher](#launch-the-portal) below. It installs the Python dependencies on first use. You can then read guides, track study goals and [practice Docker Compose](./using-labs.md#practice-without-a-vm).
+
+To use the portal offline after skipping the installer, activate the virtual environment and run `python scripts/vendor_assets.py` while connected to the internet.
+
+## Launch the portal
 
 ```bash
-# Linux and Intel macOS
+# Linux and macOS
 ./scripts/run.sh --open
 ```
 
@@ -55,4 +57,4 @@ The installer does five things:
 
 The portal runs at <http://127.0.0.1:8800/>.
 
-Next, [use a lab](./using-labs.md).
+[Open your first lab](./using-labs.md).

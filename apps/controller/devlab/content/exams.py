@@ -1,4 +1,3 @@
-"""Unified Exam & Certification Learning Guides and Practice Tracks (RHCSA, RHCE, CKA)."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -39,48 +38,55 @@ class ExamTrack:
     def total_objectives(self) -> int:
         return sum(len(d.objectives) for d in self.domains)
 
+    def completed_objectives(self, topics: dict[str, str]) -> set[str]:
+        return {
+            f"{group}.{item}"
+            for group, domain in enumerate(self.domains)
+            for item in range(len(domain.objectives))
+            if topics.get(f"examobj:{self.id}:{group}.{item}") == "done"
+        }
+
     def to_dict(self) -> dict:
         return asdict(self)
 
 
 EXAM_TRACKS: tuple[ExamTrack, ...] = (
-    # ---- RHCSA (EX200) — 10 Domains ------------------------------------
     ExamTrack(
         id="rhcsa",
         code="RHCSA",
         title="Red Hat Certified System Administrator",
         vendor_area="Linux System Administration · EX200",
-        duration="3 hours (real exam) · 45 min mock lab",
-        format_note="100% hands-on performance-based tasks on live Linux hosts.",
-        summary="A hands-on exam on Red Hat Enterprise Linux. Complete real admin tasks on live machines: essential tools, software, shell scripts, systemd, storage, filesystems, networking, users, and security.",
+        duration="Exam duration 3 hours · Practice lab 45 min",
+        format_note="You complete tasks on running Linux systems.",
+        summary="Administer a Red Hat Enterprise Linux system. Use shell tools and scripts to manage software, services, storage and filesystems. Configure networking, user accounts and access controls.",
         lab_id="exam-rhcsa-mock",
         related_labs=("linux-navigation-files", "linux-users-processes-storage", "linux-networking-ssh-troubleshoot", "linux-service-rescue"),
         tips=(
-            "Always verify persistence: every mount in `/etc/fstab` (test with `mount -a`), every service with `systemctl enable --now`, and every firewall rule saved permanently.",
-            "Validate `/etc/sudoers.d/*` with `visudo -cf` and SSH configs with `sshd -t` before restarting.",
-            "Remember SGID (`2770`) on shared team directories so newly created files automatically inherit the team group.",
+            "Check that your changes survive a reboot. Test `/etc/fstab` with `mount -a`, enable services with `systemctl enable --now` and save firewall rules permanently.",
+            "Check each file in `/etc/sudoers.d/` with `visudo -cf`. Run `sshd -t` before restarting SSH.",
+            "Set mode `2770` on shared directories. The setgid bit makes new files inherit the team group.",
         ),
         facts=(
             ("Exam code", "EX200"),
             ("Format", "Hands-on, proctored"),
-            ("Length", "About 3 hours (confirm when booking)"),
+            ("Length", "About 3 hours. Confirm when booking."),
             ("Pass mark", "210 of 300 (70%)"),
-            ("Reference", "Built-in docs only: man, info, /usr/share/doc"),
+            ("Reference", "Built-in documentation only (man, info and /usr/share/doc)"),
         ),
-        note="The current exam is based on RHEL 10. Containers and Podman were part of the RHEL 9 version but are not in the RHEL 10 objectives.",
-        lab_advice="Practice on our local Linux mock VM until every task takes minutes from memory, and also drill Rocky/AlmaLinux 10 with extra disks and NFS.",
+        note="These objectives cover RHEL 10. The RHEL 9 exam also covered containers and Podman. Check the version when you book.",
+        lab_advice="Repeat the local practice lab until you can complete each task without notes. For disk and NFS practice, use Rocky Linux 10 or AlmaLinux 10 with extra disks.",
         study_plan=(
             ("Learn", "Work through the ten domains in order, using man pages instead of the web."),
-            ("Lab", "Repeat each task from memory on a fresh VM until it takes minutes."),
-            ("Mock", "Do timed practice exams, then reboot and verify that everything persisted."),
-            ("Exam day", "Make every change permanent: fstab, firewall rules, enabled services."),
+            ("Lab", "Time each task on a fresh VM. Repeat it until you can finish in a few minutes without notes."),
+            ("Timed practice", "Set a time limit for a practice exam. Reboot the VM and check that your changes survived."),
+            ("Exam day", "Check /etc/fstab, save firewall rules and enable services at boot."),
         ),
         domains=(
             ExamDomain(
                 id="essential-tools",
                 title="1. Essential tools",
                 weight="",
-                summary="Navigate the shell, redirect I/O, search files/logs with grep and regex, manage SSH, tar archives, links, and man pages.",
+                summary="Navigate directories and redirect shell output. Search logs with grep and regular expressions. Use SSH, tar archives, file links and manual pages.",
                 objectives=("Shell, redirection and pipes", "grep and regular expressions", "SSH and remote access", "Archives with tar and compression", "Links, and finding help in man pages"),
                 commands=(("tar -czf /tmp/backup.tar.gz /etc/hosts", "Create gzip tar archive"), ("grep -rnE 'root|vagrant' /etc/passwd", "Search with extended regex")),
             ),
@@ -96,7 +102,7 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
                 id="shell-scripts",
                 title="3. Shell scripts",
                 weight="",
-                summary="Write defensive Bash scripts using conditionals, loops, positional arguments, and exit codes.",
+                summary="Write Bash scripts that read arguments, branch on conditions, repeat tasks and report errors with exit codes.",
                 objectives=("Conditionals and loops", "Script arguments and exit codes"),
                 commands=(("bash -n script.sh", "Validate Bash syntax without running"),),
             ),
@@ -120,7 +126,7 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
                 id="file-systems",
                 title="6. File systems",
                 weight="",
-                summary="Format and mount filesystems persistently in /etc/fstab, configure NFS/autofs, and apply permissions, ACLs, and special bits.",
+                summary="Format filesystems and configure persistent mounts in /etc/fstab. Set up NFS and autofs. Apply permissions, access control lists and special bits.",
                 objectives=("Create, mount and persist with fstab", "NFS and autofs", "Permissions, ACLs and special bits (SUID/SGID/sticky)"),
                 commands=(("sudo chmod 2770 /srv/collab && sudo chgrp sysadmins /srv/collab", "Configure SGID shared directory"), ("sudo mount -a && findmnt --real", "Validate /etc/fstab mounts")),
             ),
@@ -158,35 +164,34 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
             ),
         ),
     ),
-    # ---- RHCE (EX294) — 6 Domains --------------------------------------
     ExamTrack(
         id="rhce",
         code="RHCE",
         title="Red Hat Certified Engineer (Ansible automation)",
         vendor_area="Ansible Automation · EX294",
-        duration="4 hours (real exam) · 45 min mock lab",
-        format_note="100% hands-on Ansible playbooks, inventories, roles, templates, and vault.",
-        summary="A hands-on exam on automating Red Hat Enterprise Linux with Ansible. Write idempotent playbooks, roles, and Jinja2 templates that configure managed nodes.",
+        duration="Exam duration 4 hours · Practice lab 45 min",
+        format_note="You work with Ansible inventories, playbooks, roles, templates and Vault.",
+        summary="Automate Red Hat Enterprise Linux administration with Ansible. Use roles and Jinja2 templates to configure managed hosts. Run each playbook again to confirm it makes no further changes.",
         lab_id="exam-rhce-mock",
         related_labs=("iac-opentofu-ansible", "automation-log-watchdog", "cicd-broken-pipeline"),
         tips=(
-            "Use `ansible-doc <module>` (e.g. `ansible-doc ansible.builtin.template`) offline during the exam — it includes copy-pasteable YAML examples!",
-            "Always run `ansible-playbook --syntax-check site.yml` and test idempotency by running your playbook twice (`changed=0` on the second run).",
-            "Keep `ansible.cfg` clean in the project root with `inventory` and `roles_path` explicitly set.",
+            "Use `ansible-doc <module>` to look up options offline. For YAML examples, run `ansible-doc ansible.builtin.template`.",
+            "Check syntax with `ansible-playbook --syntax-check site.yml`. Run the playbook twice and look for `changed=0` on the second run.",
+            "Set `inventory` and `roles_path` in `ansible.cfg` at the project root.",
         ),
         facts=(
             ("Exam code", "EX294"),
             ("Format", "Hands-on, proctored"),
-            ("Length", "About 4 hours (confirm when booking)"),
+            ("Length", "About 4 hours. Confirm when booking."),
             ("Pass mark", "210 of 300 (70%)"),
             ("Builds on", "RHCSA skills"),
         ),
-        note="EX294 has been offered for RHEL 8.4 and RHEL 9 versions. Check whether a RHEL 10 version is available when you book.",
-        lab_advice="Start in the local RHCE mock lab below, then practice with 3 VMs: one control node with Ansible and two managed nodes.",
+        note="Red Hat has offered EX294 on RHEL 8.4 and RHEL 9. Check whether the RHEL 10 version is available when you book.",
+        lab_advice="Start with the local RHCE practice lab. For a multi-host exercise, use one Ansible control node and two managed VMs.",
         study_plan=(
-            ("Learn", "Refresh RHCSA tasks first, then learn inventory, playbooks and roles."),
+            ("Learn", "Review RHCSA tasks, then write an inventory, a playbook and a role."),
             ("Lab", "Automate every RHCSA task with an idempotent Ansible playbook."),
-            ("Mock", "Write playbooks from scratch, using ansible-doc as your only reference."),
+            ("Timed practice", "Write playbooks from scratch, using ansible-doc as your only reference."),
             ("Exam day", "Run each playbook twice to confirm it is idempotent."),
         ),
         domains=(
@@ -202,7 +207,7 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
                 id="playbooks",
                 title="2. Playbooks",
                 weight="",
-                summary="Write clean YAML plays with tasks, handlers, conditionals, loops, error handling, and Jinja2 templates.",
+                summary="Write YAML plays with tasks and handlers. Use conditions and loops, handle errors and render Jinja2 templates.",
                 objectives=("Plays, tasks and handlers", "Conditionals and loops", "Error handling", "Templates with Jinja2"),
                 commands=(("ansible-playbook --syntax-check site.yml", "Validate playbook syntax"), ("ansible-doc ansible.builtin.template", "Read built-in module docs")),
             ),
@@ -226,7 +231,7 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
                 id="manage-systems",
                 title="5. Manage systems",
                 weight="",
-                summary="Automate packages, repositories, users/groups, storage/LVM, systemd services, firewalls, SELinux, and cron jobs.",
+                summary="Automate package, repository and account management. Configure logical volumes, systemd services, firewalls, SELinux and cron jobs.",
                 objectives=("Packages and repositories", "Users, groups and sudo", "Storage with LVM and file systems", "Services, firewall and SELinux", "Cron jobs"),
                 commands=(("ansible-playbook site.yml --check --diff", "Dry-run playbook and preview changes"),),
             ),
@@ -240,21 +245,20 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
             ),
         ),
     ),
-    # ---- CKA — 5 Weighted Domains (100%) -------------------------------
     ExamTrack(
         id="cka",
         code="CKA",
         title="Certified Kubernetes Administrator",
         vendor_area="Kubernetes Cluster Administration · CNCF",
-        duration="2 hours (real exam) · 50 min mock lab",
-        format_note="Online, proctored, performance-based kubectl & YAML tasks.",
-        summary="An online, hands-on exam where you solve live Kubernetes cluster tasks with kubectl. Speed, imperative commands, and troubleshooting matter most.",
+        duration="Exam duration 2 hours · Practice lab 50 min",
+        format_note="A proctor supervises the online exam. You work with kubectl and YAML.",
+        summary="Administer a running Kubernetes cluster with kubectl. Practice creating resources under a time limit and diagnosing failed workloads.",
         lab_id="exam-cka-mock",
         related_labs=("k8s-helm-troubleshooting", "gitops-argocd-sync", "observability-prometheus-alerts"),
         tips=(
-            "Save huge time with imperative YAML generators: `kubectl create deploy web --image=nginx --replicas=3 --dry-run=client -o yaml > deploy.yaml`.",
-            "Always check the active namespace (`-n cka-exam`) and verify Service selectors match Pod labels via `kubectl get endpoints`.",
-            "Use `kubectl explain networkpolicy.spec.ingress` whenever you forget exact YAML field names.",
+            "Generate a Deployment manifest without applying it. Run `kubectl create deploy web --image=nginx --replicas=3 --dry-run=client -o yaml > deploy.yaml`.",
+            "Use `-n cka-exam` to select the lab namespace. Check that Service selectors match pod labels, then inspect the results with `kubectl get endpoints`.",
+            "Look up the ingress fields with `kubectl explain networkpolicy.spec.ingress`.",
         ),
         facts=(
             ("Provider", "CNCF and The Linux Foundation"),
@@ -263,12 +267,12 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
             ("Pass mark", "66%"),
             ("Reference", "Kubernetes docs allowed"),
         ),
-        note="The exam moves to a newer Kubernetes version a few weeks after each release. Check the active version on the Linux Foundation page when you book.",
-        lab_advice="Drill pods, Deployments, Services, probes, and troubleshooting in our local CKA mock lab below, and practice multi-node kubeadm upgrades with 6–8 GB RAM.",
+        note="The exam usually changes Kubernetes versions a few weeks after a release. Check the version on the Linux Foundation website when you book.",
+        lab_advice="Use the CKA practice lab to troubleshoot pods, Deployments, Services and probes. For multi-node kubeadm upgrades, plan for 6 to 8 GB of RAM.",
         study_plan=(
-            ("Learn", "Study by weight. Troubleshooting and cluster setup are over half the exam."),
-            ("Lab", "Build the cluster, deploy workloads, break them, and fix them."),
-            ("Mock", "Practice timed using kubectl aliases and the official kubernetes.io docs."),
+            ("Learn", "Spend extra time on troubleshooting and cluster setup. Together they account for more than half the exam."),
+            ("Lab", "Deploy a workload on a practice cluster. Introduce a configuration error and diagnose the failure."),
+            ("Timed practice", "Time yourself as you complete tasks with kubectl aliases and the documentation at kubernetes.io."),
             ("Exam day", "Set the right kubectl context for every task, and do the quick tasks first."),
         ),
         domains=(
@@ -276,7 +280,7 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
                 id="cluster-architecture",
                 title="1. Cluster architecture, installation and configuration",
                 weight="25%",
-                summary="Install and upgrade clusters with kubeadm, back up/restore etcd, manage RBAC, Helm/Kustomize, and CRDs.",
+                summary="Install and upgrade clusters with kubeadm. Back up and restore etcd. Manage role-based access, Helm charts, Kustomize overlays and custom resource definitions.",
                 objectives=("Install and upgrade a cluster with kubeadm", "etcd backup and restore", "RBAC", "Helm and Kustomize", "CRDs and operators"),
                 commands=(("kubectl auth can-i list pods --as=system:serviceaccount:default:app", "Test RBAC permissions"), ("helm list -A", "List deployed Helm releases")),
             ),
@@ -292,7 +296,7 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
                 id="services-networking",
                 title="3. Services and networking",
                 weight="20%",
-                summary="Expose workloads with Services and Ingress/Gateway API, debug CoreDNS and Endpoints, and isolate pods with NetworkPolicies.",
+                summary="Expose workloads with Services, Ingress or the Gateway API. Check CoreDNS and Endpoints. Use NetworkPolicies to restrict traffic between pods.",
                 objectives=("Services", "Ingress and Gateway API", "Network policies", "CoreDNS"),
                 commands=(("kubectl -n cka-exam get svc,endpoints,networkpolicy", "Verify Service endpoints and policies"),),
             ),
@@ -308,7 +312,7 @@ EXAM_TRACKS: tuple[ExamTrack, ...] = (
                 id="troubleshooting",
                 title="5. Troubleshooting",
                 weight="30%",
-                summary="Diagnose node and control-plane failures, CrashLoopBackOff/ImagePullBackOff pods, logs, events, and networking issues.",
+                summary="Use logs and events to investigate node, control plane and network failures. Diagnose pods in CrashLoopBackOff or ImagePullBackOff.",
                 objectives=("Node and control-plane failures", "Failing pods and containers", "Cluster and application logs", "Networking problems"),
                 commands=(("kubectl -n cka-exam describe pod -l tier=frontend", "Inspect scheduling and probe events"), ("kubectl -n cka-exam get events --sort-by=.lastTimestamp", "Read cluster events in order")),
             ),

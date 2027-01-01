@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Checker for linux-navigation-files.
 set -uo pipefail
 
 OPS=/home/vagrant/ops

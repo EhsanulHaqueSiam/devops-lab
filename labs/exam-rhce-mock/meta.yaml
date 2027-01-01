@@ -1,11 +1,11 @@
 id: exam-rhce-mock
-title: RHCE Practice Lab — Ansible Roles, Jinja2 Templates & Playbooks
+title: "RHCE practice lab: Ansible roles, Jinja2 templates and playbooks"
 stage: 4
 order: 10
 summary: >
-  Hands-on RHCE-style Ansible automation mock: configure ansible.cfg and
-  inventory, build a reusable webapp role with a Jinja2 template, and deploy
-  nginx idempotently on port 8096.
+  Set up an Ansible inventory and a reusable webapp role. Use a Jinja2 template
+  to serve a page through nginx on port 8096. Run the playbook twice to check
+  that the second run changes nothing.
 difficulty: intermediate
 estimated_minutes: 45
 tier: pro

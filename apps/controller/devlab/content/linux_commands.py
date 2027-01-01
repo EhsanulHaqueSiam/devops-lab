@@ -1,4 +1,3 @@
-"""Deep Linux Command Reference (syntax, key flags, examples) across 12 categories."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -32,13 +31,11 @@ CMD_CATEGORIES: tuple[str, ...] = (
     "System & Packages",
 )
 
-# Compact helper to keep definitions readable and concise.
 def _c(name: str, cat: str, summary: str, syntax: str, flags: list[tuple[str, str]], example: str) -> LinuxCmd:
     return LinuxCmd(name, cat, summary, syntax, tuple(flags), example)
 
 
 LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
-    # ---- 1. Files & Navigation -----------------------------------------
     _c("ls", "Files & Navigation", "List directory contents with metadata.", "ls [OPTIONS] [PATH]",
        [("-l", "Long format (mode, owner, size, mtime)"), ("-a", "Include hidden dotfiles"), ("-h", "Human-readable sizes (K/M/G)"), ("-t", "Sort by modification time, newest first"), ("-R", "List subdirectories recursively")],
        "ls -laht /var/log"),
@@ -69,14 +66,13 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
     _c("ln", "Files & Navigation", "Create hard or symbolic (soft) links.", "ln [OPTIONS] <TARGET> <LINK_NAME>",
        [("-s", "Create symbolic link (works across filesystems/dirs)"), ("-f", "Overwrite existing link"), ("-n", "Treat link to dir as normal file (use -sfn to repoint)")],
        "ln -sfn /etc/hosts /tmp/hosts-link && readlink -f /tmp/hosts-link"),
-    _c("stat", "Files & Navigation", "Display detailed file/inode metadata (mode, UID, timestamps).", "stat [OPTIONS] <FILE>",
+    _c("stat", "Files & Navigation", "Show file permissions, owner ID, inode and timestamps.", "stat [OPTIONS] <FILE>",
        [("-c '%a %U:%G %s %n'", "Custom format (octal mode, owner, size, name)"), ("-L", "Follow symlinks")],
        "stat -c '%a %U:%G %s %n' /etc/hosts"),
     _c("file", "Files & Navigation", "Detect a file's actual type from its magic bytes (not extension).", "file <PATH>",
        [("-i", "Show MIME type and charset"), ("-L", "Follow symlinks")],
        "file /bin/bash /etc/hosts"),
 
-    # ---- 2. Viewing & Diff ---------------------------------------------
     _c("cat", "Viewing & Diff", "Concatenate and print file contents to stdout.", "cat [OPTIONS] <FILE...>",
        [("-n", "Number all output lines"), ("-A", "Show hidden characters (tabs ^I, line endings $)")],
        "cat -n /etc/hosts"),
@@ -96,7 +92,6 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("-u", "Unified diff format (used by git/patch)"), ("-r", "Compare directories recursively"), ("-i", "Ignore case")],
        "diff -u /etc/hosts /etc/hosts"),
 
-    # ---- 3. Text Processing --------------------------------------------
     _c("grep", "Text Processing", "Search text using literal strings or regular expressions.", "grep [OPTIONS] <PATTERN> [FILE...]",
        [("-i", "Case-insensitive search"), ("-r / -rn", "Recursive search with line numbers"), ("-E", "Extended regex (|, +, ?, ())"), ("-v", "Invert match (exclude matching lines)"), ("-c", "Count matching lines"), ("-C 3", "Show 3 lines of context around match")],
        "grep -inE 'root|vagrant' /etc/passwd"),
@@ -128,7 +123,6 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("-r", "Raw string output (no quotes)"), ("-c", "Compact single-line JSON"), ("-e", "Exit non-zero if result is false/null")],
        "echo '{\"service\":\"api\",\"ok\":true}' | jq -r '.service'"),
 
-    # ---- 4. Permissions & ACLs -----------------------------------------
     _c("chmod", "Permissions & ACLs", "Change file or directory permission bits (octal or symbolic).", "chmod [OPTIONS] <MODE> <PATH>",
        [("-R", "Apply recursively"), ("600 / 644 / 755", "Secret / config / executable standard modes"), ("u+x / g-w / o=", "Symbolic owner/group/other adjustments"), ("4755 / 2775 / 1777", "SUID / SGID / Sticky bit")],
        "touch /tmp/k && chmod 600 /tmp/k && stat -c '%a %n' /tmp/k"),
@@ -142,7 +136,6 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("-m u:bob:rwx", "Modify/add ACL entry for user bob"), ("-x u:bob", "Remove ACL entry"), ("-d", "Set default ACL inherited by new files in dir"), ("-R", "Apply recursively")],
        "getfacl /tmp | head -n 10"),
 
-    # ---- 5. Users & Groups ---------------------------------------------
     _c("id", "Users & Groups", "Print real/effective UID, GID, and all group memberships.", "id [USER]",
        [("-u", "Print UID only"), ("-nG", "Print all group names")],
        "id && id -nG"),
@@ -150,7 +143,7 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("-m", "Create home directory"), ("-s /bin/bash", "Set login shell (use /usr/sbin/nologin for daemons)"), ("-G grp1,grp2", "Add to supplementary groups"), ("-r", "Create system account (UID < 1000)")],
        "getent passwd vagrant"),
     _c("usermod", "Users & Groups", "Modify an existing user's groups, shell, or lock state.", "sudo usermod [OPTIONS] <USERNAME>",
-       [("-aG docker", "APPEND to group (never omit -a!)"), ("-L / -U", "Lock / unlock user password"), ("-s /bin/bash", "Change login shell")],
+       [("-aG docker", "Keep existing group memberships with -a when adding the user to docker"), ("-L / -U", "Lock / unlock user password"), ("-s /bin/bash", "Change login shell")],
        "id -nG vagrant"),
     _c("groupadd", "Users & Groups", "Create a new Linux group.", "sudo groupadd [OPTIONS] <GROUP>",
        [("-f", "Exit 0 if group already exists"), ("-g 2000", "Assign explicit GID")],
@@ -162,27 +155,25 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("-n 10", "Show last 10 login entries"), ("-x", "Include system shutdowns and runlevel changes")],
        "last -n 5"),
 
-    # ---- 6. Processes & Jobs -------------------------------------------
-    _c("ps", "Processes & Jobs", "Snapshot of currently running processes.", "ps [OPTIONS]",
+    _c("ps", "Processes & Jobs", "List running processes.", "ps [OPTIONS]",
        [("aux", "All processes with user, CPU%, MEM%, PID, command"), ("-ef", "Full-format tree-friendly listing"), ("--sort=-%mem", "Sort by highest memory usage"), ("-o pid,ppid,cmd", "Custom output columns")],
        "ps aux --sort=-%cpu | head -n 8"),
     _c("pgrep", "Processes & Jobs", "Find PIDs of processes matching a name or command line.", "pgrep [OPTIONS] <PATTERN>",
-       [("-a", "Print PID and full command line"), ("-f", "Match against full command line, not just binary name"), ("-u vagrant", "Filter by owner")],
+       [("-a", "Print PID and full command line"), ("-f", "Match the full command line"), ("-u vagrant", "Filter by owner")],
        "pgrep -af sshd"),
     _c("kill", "Processes & Jobs", "Send a POSIX signal to one or more PIDs.", "kill [-SIGNAL] <PID...>",
        [("-TERM / -15", "Graceful shutdown (default)"), ("-KILL / -9", "Force-kill immediately (cannot be caught)"), ("-HUP / -1", "Reload configuration without stopping"), ("-l", "List all signal names")],
        "kill -l | head -n 5"),
     _c("top", "Processes & Jobs", "Live interactive view of CPU, memory, load, and processes.", "top [OPTIONS]",
-       [("-b -n 1", "Batch mode: print 1 snapshot and exit (great for scripts)"), ("-u vagrant", "Filter by user"), ("M / P (inside)", "Sort by Memory / CPU")],
+       [("-b -n 1", "Print one snapshot and exit"), ("-u vagrant", "Filter by user"), ("M / P (inside)", "Sort by memory or CPU usage")],
        "top -b -n 1 | head -n 15"),
     _c("nice / renice", "Processes & Jobs", "Run or adjust a process's CPU scheduling priority (-20 high to +19 low).", "nice -n <N> <CMD>  |  renice +10 -p <PID>",
        [("-n 15", "Lower priority for background batch job"), ("-p <PID>", "Target running process with renice")],
        "nice -n 10 echo 'low-priority job'"),
     _c("lsof", "Processes & Jobs", "List open files, sockets, and which process holds a port or deleted file.", "sudo lsof [OPTIONS]",
-       [("-i :8080", "Show process listening on/connected to port 8080"), ("+L1", "Find deleted files still held open (hidden disk usage!)"), ("-u vagrant", "Files opened by user")],
+       [("-i :8080", "Show process listening on/connected to port 8080"), ("+L1", "Find deleted files that still occupy disk space because a process has them open"), ("-u vagrant", "Files opened by user")],
        "sudo lsof -i :22 2>/dev/null || ss -tlnp sport = :22"),
 
-    # ---- 7. Systemd & Logs ---------------------------------------------
     _c("systemctl", "Systemd & Logs", "Control systemd services, sockets, timers, and boot targets.", "systemctl <COMMAND> [UNIT]",
        [("status <svc>", "Show state, PID, memory, and recent logs"), ("enable --now <svc>", "Start now AND auto-start on boot"), ("daemon-reload", "Reload edited unit files from disk"), ("--failed", "Show all failed units"), ("list-timers", "Show scheduled systemd timers")],
        "systemctl --failed"),
@@ -196,7 +187,6 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("blame", "Rank units by startup time"), ("critical-chain", "Show the critical path that delayed boot")],
        "systemd-analyze"),
 
-    # ---- 8. Disk & Storage ---------------------------------------------
     _c("df", "Disk & Storage", "Report filesystem disk space and inode usage.", "df [OPTIONS] [PATH]",
        [("-h", "Human-readable sizes"), ("-T", "Include filesystem type (ext4, xfs, tmpfs)"), ("-i", "Show inode usage (detect inode exhaustion)")],
        "df -hT / && df -i /"),
@@ -216,9 +206,8 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("-s 0", "Zero out file in place without breaking open file descriptors")],
        "truncate -s 0 /tmp/tee-demo.log 2>/dev/null || true"),
 
-    # ---- 9. Archives ---------------------------------------------------
     _c("tar", "Archives", "Bundle and compress/extract directory archives (.tar, .tar.gz, .tar.xz).", "tar [OPTIONS] -f <ARCHIVE> [FILES]",
-       [("-czf", "Create gzip-compressed archive"), ("-xzf", "Extract gzip-compressed archive"), ("-tzf", "List contents without extracting (verify!)"), ("-C /dir", "Change directory before archiving/extracting"), ("--exclude='*.log'", "Skip matching paths")],
+       [("-czf", "Create gzip-compressed archive"), ("-xzf", "Extract gzip-compressed archive"), ("-tzf", "List archive contents without extracting files"), ("-C /dir", "Change directory before archiving/extracting"), ("--exclude='*.log'", "Skip matching paths")],
        "tar -czf /tmp/hosts.tar.gz /etc/hosts && tar -tzf /tmp/hosts.tar.gz"),
     _c("gzip / gunzip", "Archives", "Compress or decompress single files (.gz) and streams.", "gzip [OPTIONS] <FILE>",
        [("-k", "Keep original file"), ("-d", "Decompress (same as gunzip)"), ("zcat / zgrep", "Read or grep compressed .gz logs directly")],
@@ -227,9 +216,8 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("-r", "Recurse into directories"), ("-l (unzip)", "List archive contents"), ("-d /dest", "Extract into target directory")],
        "command -v zip unzip || true"),
 
-    # ---- 10. Networking ------------------------------------------------
     _c("ip", "Networking", "Configure and inspect Linux network interfaces, IPs, and routes.", "ip [OPTIONS] <addr|route|link>",
-       [("-br a", "Brief, clean interface & IP summary"), ("route", "Show kernel routing table and default gateway"), ("neigh", "Show ARP/neighbor cache")],
+       [("-br a", "List interfaces and IP addresses"), ("route", "Show kernel routing table and default gateway"), ("neigh", "Show ARP/neighbor cache")],
        "ip -br a && ip route"),
     _c("ss", "Networking", "Inspect listening sockets and active TCP/UDP connections (replaces netstat).", "ss [OPTIONS]",
        [("-t", "TCP sockets"), ("-u", "UDP sockets"), ("-l", "Listening sockets only"), ("-p", "Show owning process (needs sudo for other users)"), ("-n", "Numeric ports (no slow DNS lookup)")],
@@ -244,18 +232,17 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("-c 4", "Send 4 packets and stop"), ("-W 2", "2-second timeout per reply")],
        "ping -c 2 127.0.0.1"),
     _c("ufw", "Networking", "Uncomplicated Firewall (Ubuntu front-end to iptables/nftables).", "sudo ufw <COMMAND>",
-       [("status verbose", "Show rules and default policies"), ("allow 22/tcp", "Permit inbound SSH (always do before enable!)"), ("delete allow 8080/tcp", "Remove an existing rule")],
+       [("status verbose", "Show rules and default policies"), ("allow 22/tcp", "Allow inbound SSH before enabling the firewall"), ("delete allow 8080/tcp", "Remove an existing rule")],
        "sudo ufw status verbose 2>/dev/null || true"),
     _c("tcpdump", "Networking", "Capture and inspect live network packets on any interface.", "sudo tcpdump [OPTIONS] [FILTER]",
        [("-i any", "Listen on all interfaces"), ("-nn", "Do not resolve hostnames or port names"), ("-c 20", "Stop after 20 packets"), ("-w cap.pcap", "Save capture for Wireshark")],
        "command -v tcpdump || true"),
 
-    # ---- 11. SSH & Transfer --------------------------------------------
     _c("ssh", "SSH & Transfer", "Open encrypted remote shells, run remote commands, or tunnel ports.", "ssh [OPTIONS] [user@host] [cmd]",
-       [("-i ~/.ssh/key", "Use specific private key"), ("-p 2222", "Connect to non-default SSH port"), ("-L 8080:127.0.0.1:80", "Local port forward (host:8080 -> remote:80)"), ("-N", "Tunnel only, no remote shell")],
+       [("-i ~/.ssh/key", "Use specific private key"), ("-p 2222", "Connect to non-default SSH port"), ("-L 8080:127.0.0.1:80", "Forward local port 8080 to port 80 on the remote host"), ("-N", "Tunnel only, no remote shell")],
        "ssh -V"),
     _c("ssh-keygen", "SSH & Transfer", "Generate and manage SSH authentication key pairs.", "ssh-keygen -t ed25519 [-f PATH]",
-       [("-t ed25519", "Modern, fast elliptic-curve key"), ("-N ''", "Empty passphrase (for automation keys)"), ("-y -f key", "Print public key from private key")],
+       [("-t ed25519", "Generate an Ed25519 key"), ("-N ''", "Empty passphrase (for automation keys)"), ("-y -f key", "Print public key from private key")],
        "ls -la ~/.ssh"),
     _c("rsync", "SSH & Transfer", "Fast incremental directory and file synchronization (local or over SSH).", "rsync [OPTIONS] <SRC/> <DST/>",
        [("-a", "Archive mode (recursive, preserves perms/links/times)"), ("-v", "Verbose"), ("-z", "Compress during transfer"), ("--delete", "Mirror: remove files in DST not in SRC"), ("--dry-run / -n", "Preview changes without modifying anything")],
@@ -264,7 +251,6 @@ LINUX_COMMANDS: tuple[LinuxCmd, ...] = (
        [("-r", "Copy directories recursively"), ("-P 2222", "Specify remote SSH port (capital P)"), ("-i key", "Specify identity file")],
        "command -v scp"),
 
-    # ---- 12. System & Packages -----------------------------------------
     _c("apt / apt-get", "System & Packages", "Install, upgrade, search, and remove packages on Debian/Ubuntu.", "sudo apt-get <update|install|remove> [PKG]",
        [("update", "Refresh package index from repos"), ("install -y pkg", "Install without interactive prompt"), ("autoremove -y", "Remove unused dependencies"), ("apt-cache policy pkg", "Show installed & available versions")],
        "apt-cache policy jq"),

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import icon, technology %}
+{% from "macros/previews.html" import artwork, tool_row %}
+{% from "macros/course.html" import resources %}
+{% block title %}{{ lab.title }} · Lab preview{% endblock %}
+{% block content %}
+<article class="roadmap preview-page">
+  <a class="library-back" href="/labs">{{ icon('previous') }} Lab library</a>
+  <div class="preview-overview">
+    <div>{{ artwork(lab.stage) }}{{ tool_row(lab) }}</div>
+    <div>
+      <h1>{{ lab.title }}</h1>
+      {{ resources(lab) }}
+      <p>{{ lab.summary }}</p>
+      <div class="feature-actions">
+        <a class="btn primary" href="/labs/{{ lab.id }}">{{ icon('term') }}
+          {{ {'completed':'Review lab','in_progress':'Resume lab','not_started':'Open lab'}[progress.status] }} {{ icon('next') }}
+        </a>
+        {% if practice %}
+          <a class="quick-practice" href="/labs/{{ lab.id }}#practice">Practice without a VM {{ icon('next', 15) }}</a>
+        {% else %}
+          <a class="quick-practice" href="/preflight">System check {{ icon('next', 15) }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% if diagrams.get(lab.id) %}
+    <section class="preview-steps">
+      <h2>What you'll work on</h2>
+      <ol>
+        {% for node in diagrams[lab.id] %}
+        <li>{{ technology(node.icon, 21) }}<strong>{{ node.name }}</strong><p>{{ node.description }}</p></li>
+        {% endfor %}
+      </ol>
+    </section>
+  {% endif %}
+  <div class="preview-system">{{ icon('cpu',18) }}
+    <span>{{ lab.resources.get('cpus',1) }} vCPU · {{ lab.resources.get('disk_gb',10) }} GB disk · VirtualBox</span>
+    <a href="/preflight">Check this computer {{ icon('next', 15) }}</a>
+  </div>
+</article>
+{% endblock %}

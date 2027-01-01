@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Reference solution for devsecops-container-hardening.
 set -euo pipefail
 
 cat > /home/vagrant/secapp/Dockerfile <<'DOCKER'

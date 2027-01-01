@@ -1,11 +1,11 @@
 id: capstone-full-stack-deploy
-title: Capstone — Deploy, monitor, harden, and back up a production stack
+title: "Capstone: deploy, monitor, harden and back up a production stack"
 stage: 10
 order: 1
 summary: >
-  Bring together Git, Docker Compose, reverse proxying, Prometheus monitoring,
-  and automated backups: repair and launch the ~/capstone stack, commit your
-  changes cleanly in Git, and verify all production checks pass.
+  Restore the hit counter in ~/capstone. Fix the nginx proxy and Redis
+  connection, restore Prometheus monitoring and schedule backups. Commit the
+  changes in Git.
 difficulty: advanced
 estimated_minutes: 60
 tier: pro

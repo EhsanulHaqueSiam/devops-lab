@@ -17,8 +17,6 @@ PASSING_OUTPUT = (
 
 
 class FakeRuntime:
-    """In-memory stand-in for VagrantRuntime."""
-
     def __init__(self) -> None:
         self.states: dict[str, str] = {}
         self.check_stdout = PASSING_OUTPUT
@@ -59,7 +57,7 @@ def runtime() -> FakeRuntime:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(labs_dir=REPO_ROOT / "labs", data_dir=tmp_path / "data",
-                    allowed_hosts=("testserver",))  # the name TestClient sends
+                    allowed_hosts=("testserver",))
 
 
 @pytest.fixture

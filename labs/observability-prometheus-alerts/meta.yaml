@@ -3,9 +3,8 @@ title: Fix Prometheus scraping and configure an alert rule
 stage: 6
 order: 1
 summary: >
-  A Python app exposes Prometheus metrics on /metrics, but Prometheus reports
-  the target as DOWN and has no alert rules loaded. Fix prometheus.yml, wire up
-  alerts.yml, and reload Prometheus.
+  Prometheus reports the Python app as DOWN and has no alert rules. Fix the
+  scrape target in prometheus.yml, load alerts.yml and reload Prometheus.
 difficulty: intermediate
 estimated_minutes: 35
 tier: pro
@@ -20,5 +19,5 @@ check:
 hints:
   - "Check Prometheus targets via `curl -s http://localhost:9090/api/v1/targets | jq .`."
   - "In `~/obs/prometheus/prometheus.yml`, compare the scrape target host/port with the `metrics-app` service in `docker-compose.yml`."
-  - "Add `rule_files: [\"alerts.yml\"]` to `prometheus.yml` and ensure `alerts.yml` defines an alert named `HighErrorRate`."
+  - "Add `rule_files: [\"alerts.yml\"]` to `prometheus.yml` and check that `alerts.yml` defines an alert named `HighErrorRate`."
   - "Restart or reload Prometheus (`docker compose restart prometheus`)."
