@@ -109,7 +109,11 @@
 
   connectBtn.addEventListener("click", () => {
     userDisconnected = !!ws;
-    ws ? disconnect() : connect();
+    if (ws) {
+      disconnect();
+    } else {
+      connect();
+    }
   });
 
   function setFontSize(next) {
